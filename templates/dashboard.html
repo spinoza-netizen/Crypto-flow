@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <title>Crypto Market Monitor</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+
+            background: #0d1117;
+            color: #e6edf3;
+
+            font-family:
+                Arial,
+                Helvetica,
+                sans-serif;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        h1 {
+            margin-bottom: 5px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #8b949e;
+            margin-bottom: 30px;
+        }
+
+        .status {
+            display: inline-block;
+
+            padding: 6px 12px;
+
+            border-radius: 6px;
+
+            background: #161b22;
+            color: #8b949e;
+
+            font-size: 13px;
+
+            margin-bottom: 20px;
+        }
+
+        .table-container {
+            overflow-x: auto;
+
+            background: #161b22;
+
+            border: 1px solid #30363d;
+
+            border-radius: 10px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+
+            min-width: 900px;
+        }
+
+        th,
+        td {
+            padding: 14px 16px;
+
+            border-bottom: 1px solid #21262d;
+
+            text-align: right;
+
+            white-space: nowrap;
+        }
+
+        th {
+            background: #21262d;
+
+            color: #8b949e;
+
+            font-size: 13px;
+
+            font-weight: 600;
+        }
+
+        th:first-child,
+        td:first-child {
+            text-align: left;
+
+            position: sticky;
+            left: 0;
+
+            background: #161b22;
+        }
+
+        th:first-child {
+            background: #21262d;
+        }
+
+        .section-row td {
+            background: #0d1117;
+
+            color: #8b949e;
+
+            font-size: 12px;
+
+            font-weight: bold;
+
+            letter-spacing: 1px;
+
+            text-transform: uppercase;
+
+            padding-top: 18px;
+            padding-bottom: 10px;
+        }
+
+        .asset-name {
+            font-weight: 600;
+        }
+
+        .positive {
+            color: #3fb950;
+        }
+
+        .negative {
+            color: #f85149;
+        }
+
+        .neutral {
+            color: #8b949e;
+        }
+
+        .unavailable {
+            color: #484f58;
+        }
+
+        .small {
+            font-size: 12px;
+        }
+
+        .footer {
+            margin-top: 20px;
+
+            color: #484f58;
+
+            font-size: 12px;
+        }
+
+        .chart-box {
+
+            margin-top: 30px;
+
+            padding: 25px;
+
+            background: #161b22;
+
+            border: 1px solid #30363d;
+
+            border-radius: 10px;
+        }
+
+
+        .chart-header {
+
+            margin-bottom: 20px;
+        }
+
+
+        .chart-header h2 {
+
+            margin: 0;
+
+            font-size: 18px;
+        }
+
+
+        .chart-description {
+
+            margin-top: 6px;
+
+            color: #8b949e;
+
+            font-size: 13px;
+        }
+
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+        }
+
+        #marketChart {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+    </style>
+
+</head>
+
+
+<body>
+
+    <div class="container">
+
+        <h1>Crypto Market Monitor</h1>
+
+        <div class="subtitle">
+            Market structure and dominance changes
+        </div>
+
+        <div id="status" class="status">
+            Connecting...
+        </div>
+
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Market</th>
+
+                        <th>2m</th>
+                        <th>15m</th>
+                        <th>1H</th>
+                        <th>4H</th>
+                        <th>1D</th>
+                        <th>1W</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+
+                    <!-- MARKET STRUCTURE -->
+
+                    <tr class="section-row">
+
+                        <td colspan="7">
+                            Market Structure
+                        </td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td class="asset-name">
+                            TOTAL
+                        </td>
+
+                        <td id="total-2"></td>
+                        <td id="total-15"></td>
+                        <td id="total-60"></td>
+                        <td id="total-240"></td>
+                        <td id="total-1440"></td>
+                        <td id="total-10080"></td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td class="asset-name">
+                            BTC
+                        </td>
+
+                        <td id="btc-2"></td>
+                        <td id="btc-15"></td>
+                        <td id="btc-60"></td>
+                        <td id="btc-240"></td>
+                        <td id="btc-1440"></td>
+                        <td id="btc-10080"></td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td class="asset-name">
+                            ETH
+                        </td>
+
+                        <td id="eth-2"></td>
+                        <td id="eth-15"></td>
+                        <td id="eth-60"></td>
+                        <td id="eth-240"></td>
+                        <td id="eth-1440"></td>
+                        <td id="eth-10080"></td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td class="asset-name">
+                            TOP 10
+                        </td>
+
+                        <td id="top10-2"></td>
+                        <td id="top10-15"></td>
+                        <td id="top10-60"></td>
+                        <td id="top10-240"></td>
+                        <td id="top10-1440"></td>
+                        <td id="top10-10080"></td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td class="asset-name">
+                            OTHER ALTS
+                        </td>
+
+                        <td id="other_alts-2"></td>
+                        <td id="other_alts-15"></td>
+                        <td id="other_alts-60"></td>
+                        <td id="other_alts-240"></td>
+                        <td id="other_alts-1440"></td>
+                        <td id="other_alts-10080"></td>
+
+                    </tr>
+
+
+
+                    <!-- DOMINANCE -->
+
+                    <tr class="section-row">
+
+                        <td colspan="7">
+                            Dominance
+                        </td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td class="asset-name">
+                            BTC.D
+                        </td>
+
+                        <td id="btc-d-2"></td>
+                        <td id="btc-d-15"></td>
+                        <td id="btc-d-60"></td>
+                        <td id="btc-d-240"></td>
+                        <td id="btc-d-1440"></td>
+                        <td id="btc-d-10080"></td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td class="asset-name">
+                            ETH.D
+                        </td>
+
+                        <td id="eth-d-2"></td>
+                        <td id="eth-d-15"></td>
+                        <td id="eth-d-60"></td>
+                        <td id="eth-d-240"></td>
+                        <td id="eth-d-1440"></td>
+                        <td id="eth-d-10080"></td>
+
+                    </tr>
+
+
+                    <tr>
+
+                        <td class="asset-name">
+                            USDT.D
+                        </td>
+
+                        <td id="usdt-d-2"></td>
+                        <td id="usdt-d-15"></td>
+                        <td id="usdt-d-60"></td>
+                        <td id="usdt-d-240"></td>
+                        <td id="usdt-d-1440"></td>
+                        <td id="usdt-d-10080"></td>
+
+                    </tr>
+
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <div class="chart-box">
+
+            <div class="chart-header">
+
+                <div>
+
+                    <h2>
+                        Market Structure
+                    </h2>
+
+                    <div class="chart-description">
+                        Market-cap structure over the last 4 hours
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="chart-container">
+                <canvas id="marketChart"></canvas>
+            </div>
+
+        </div>
+
+
+        <div class="footer">
+
+            Data refreshes automatically every 30 seconds.
+
+        </div>
+
+    </div>
+
+
+    <script>
+
+        const TIMEFRAMES = [
+            2,
+            15,
+            60,
+            240,
+            1440,
+            10080
+        ];
+
+
+        function formatChange(value) {
+
+            if (value === null || value === undefined) {
+                return "-";
+            }
+
+            const sign = value > 0 ? "+" : "";
+
+            return sign + value.toFixed(4) + "%";
+        }
+
+
+        function formatDominance(value) {
+
+            if (value === null || value === undefined) {
+                return "-";
+            }
+
+            const sign = value > 0 ? "+" : "";
+
+            return sign + value.toFixed(4) + " pp";
+        }
+
+
+        function setValue(id, value, type = "change") {
+
+            const element = document.getElementById(id);
+
+            if (!element) {
+                return;
+            }
+
+            if (value === null || value === undefined) {
+
+                element.textContent = "-";
+
+                element.className = "unavailable";
+
+                return;
+            }
+
+
+            if (type === "dominance") {
+
+                element.textContent = formatDominance(value);
+
+            } else {
+
+                element.textContent = formatChange(value);
+
+            }
+
+
+            element.className = "";
+
+
+            if (value > 0) {
+
+                element.classList.add("positive");
+
+            } else if (value < 0) {
+
+                element.classList.add("negative");
+
+            } else {
+
+                element.classList.add("neutral");
+
+            }
+
+        }
+
+
+        function setUnavailable(id) {
+
+            const element = document.getElementById(id);
+
+            if (!element) {
+                return;
+            }
+
+            element.textContent = "—";
+
+            element.className = "unavailable";
+        }
+
+
+        function updateDashboard(data) {
+
+            for (const timeframe of TIMEFRAMES) {
+
+                const item = data[String(timeframe)];
+
+
+                if (!item || !item.available) {
+
+                    setUnavailable(`total-${timeframe}`);
+                    setUnavailable(`btc-${timeframe}`);
+                    setUnavailable(`eth-${timeframe}`);
+                    setUnavailable(`top10-${timeframe}`);
+                    setUnavailable(`other_alts-${timeframe}`);
+
+                    setUnavailable(`btc-d-${timeframe}`);
+                    setUnavailable(`eth-d-${timeframe}`);
+                    setUnavailable(`usdt-d-${timeframe}`);
+
+                    continue;
+                }
+
+
+                const market = item.market;
+                const dominance = item.dominance;
+
+
+                setValue(
+                    `total-${timeframe}`,
+                    market.total
+                );
+
+
+                setValue(
+                    `btc-${timeframe}`,
+                    market.btc
+                );
+
+
+                setValue(
+                    `eth-${timeframe}`,
+                    market.eth
+                );
+
+
+                setValue(
+                    `top10-${timeframe}`,
+                    market.top10
+                );
+
+
+                setValue(
+                    `other_alts-${timeframe}`,
+                    market.other_alts
+                );
+
+
+                setValue(
+                    `btc-d-${timeframe}`,
+                    dominance.btc,
+                    "dominance"
+                );
+
+
+                setValue(
+                    `eth-d-${timeframe}`,
+                    dominance.eth,
+                    "dominance"
+                );
+
+
+                setValue(
+                    `usdt-d-${timeframe}`,
+                    dominance.usdt,
+                    "dominance"
+                );
+
+            }
+        }
+
+
+        async function loadMarketData() {
+
+            const status = document.getElementById("status");
+
+            try {
+
+                const response = await fetch("/api/market");
+
+                if (!response.ok) {
+                    throw new Error("API request failed");
+                }
+
+
+                const data = await response.json();
+
+
+                updateDashboard(data);
+
+
+                const now = new Date();
+
+                status.textContent =
+                    "Last update: " +
+                    now.toLocaleTimeString();
+
+
+            } catch (error) {
+
+                console.error(error);
+
+                status.textContent =
+                    "Connection error";
+
+            }
+        }
+
+
+        /*
+            Initial load
+        */
+
+
+
+        let marketChart = null;
+
+
+        async function loadMarketHistory() {
+
+            try {
+
+                const response =
+                    await fetch("/api/history");
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "History API request failed"
+                    );
+
+                }
+
+
+                const result =
+                    await response.json();
+
+
+                const history =
+                    result.data;
+
+
+                if (!history.length) {
+
+                    return;
+
+                }
+
+
+                const labels = history.map(
+                    item => {
+
+                        const date =
+                            new Date(
+                                item.timestamp * 1000
+                            );
+
+                        return date.toLocaleTimeString(
+                            [],
+                            {
+                                hour: "2-digit",
+                                minute: "2-digit"
+                            }
+                        );
+
+                    }
+                );
+
+
+                /*
+                 * Normalize each market group
+                 * relative to the first point.
+                 *
+                 * This lets us compare BTC,
+                 * ETH, Top10 and Other Alts
+                 * on the same chart.
+                 */
+
+
+                const first = history[0];
+
+
+                function changeFromStart(
+                    current,
+                    initial
+                ) {
+
+                    if (initial === 0) {
+                        return 0;
+                    }
+
+                    return (
+                        (current - initial)
+                        / initial
+                    ) * 100;
+                }
+
+
+                const btcData =
+                    history.map(
+                        item =>
+                            changeFromStart(
+                                item.btc,
+                                first.btc
+                            )
+                    );
+
+
+                const ethData =
+                    history.map(
+                        item =>
+                            changeFromStart(
+                                item.eth,
+                                first.eth
+                            )
+                    );
+
+
+                const top10Data =
+                    history.map(
+                        item =>
+                            changeFromStart(
+                                item.top10,
+                                first.top10
+                            )
+                    );
+
+
+                const otherAltsData =
+                    history.map(
+                        item =>
+                            changeFromStart(
+                                item.other_alts,
+                                first.other_alts
+                            )
+                    );
+
+
+                const ctx =
+                    document
+                        .getElementById(
+                            "marketChart"
+                        );
+
+
+                if (marketChart) {
+                    marketChart.data.labels = labels;
+                    marketChart.data.datasets[0].data = btcData;
+                    marketChart.data.datasets[1].data = ethData;
+                    marketChart.data.datasets[2].data = top10Data;
+                    marketChart.data.datasets[3].data = otherAltsData;
+                    marketChart.update("none");
+                    return;
+                }
+
+
+                marketChart =
+                    new Chart(
+                        ctx,
+                        {
+
+                            type: "line",
+
+                            data: {
+
+                                labels: labels,
+
+                                datasets: [
+
+                                    {
+                                        label: "BTC",
+
+                                        data: btcData,
+
+                                        tension: 0.25,
+
+                                        pointRadius: 0
+                                    },
+
+
+                                    {
+                                        label: "ETH",
+
+                                        data: ethData,
+
+                                        tension: 0.25,
+
+                                        pointRadius: 0
+                                    },
+
+
+                                    {
+                                        label: "TOP 10",
+
+                                        data: top10Data,
+
+                                        tension: 0.25,
+
+                                        pointRadius: 0
+                                    },
+
+
+                                    {
+                                        label: "OTHER ALTS",
+
+                                        data:
+                                            otherAltsData,
+
+                                        tension: 0.25,
+
+                                        pointRadius: 0
+                                    }
+
+                                ]
+
+                            },
+
+
+                            options: {
+
+                                responsive: true,
+
+                                maintainAspectRatio: false,
+
+
+                                interaction: {
+
+                                    mode: "index",
+
+                                    intersect: false
+
+                                },
+
+
+                                plugins: {
+
+                                    legend: {
+
+                                        position: "top"
+
+                                    }
+
+                                },
+
+
+                                scales: {
+
+                                    y: {
+
+                                        title: {
+
+                                            display: true,
+
+                                            text:
+                                                "Change from start (%)"
+
+                                        }
+
+                                    }
+
+                                }
+
+                            }
+
+                        }
+                    );
+
+
+            } catch (error) {
+
+                console.error(
+                    "History error:",
+                    error
+                );
+
+            }
+
+        }
+
+        loadMarketData();
+
+        loadMarketHistory();
+
+
+        setInterval(
+            loadMarketData,
+            30000
+        );
+
+
+        setInterval(
+            loadMarketHistory,
+            30000
+        );
+
+    </script>
+
+
+</body>
+
+</html>

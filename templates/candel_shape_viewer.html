@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Candle Shape Visualizer</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f9;--card:#fff;--text:#1c2230;--muted:#6b7385;--line:#d9dde5;--up:#16a34a;--down:#dc2626;--accent:#2563eb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151c;--card:#1b2029;--text:#e8ebf2;--muted:#9aa3b5;--line:#343b4a;--up:#22c55e;--down:#f87171;--accent:#60a5fa}}
+:root[data-theme="dark"]{--bg:#12151c;--card:#1b2029;--text:#e8ebf2;--muted:#9aa3b5;--line:#343b4a;--up:#22c55e;--down:#f87171;--accent:#60a5fa}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}
+.wrap{max-width:900px;margin:0 auto;padding:16px;display:grid;gap:14px}
+h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.row{display:grid;grid-template-columns:28px 1fr 74px;gap:10px;align-items:center;margin:10px 0}
+.rr{display:grid;grid-template-columns:22px 22px 64px auto 64px;gap:8px;align-items:center;margin:8px 0;font-size:14px;justify-content:start}
+.rr.off,.rel.off{opacity:.45}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+input[type=number]{width:100%;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+button{padding:6px 10px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;cursor:pointer;font-family:inherit;font-size:13px}
+button:hover{border-color:var(--accent)}
+button.pri,button.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.warn{color:var(--down);font-size:13px;min-height:20px;margin-top:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;font-size:14px}
+@media(max-width:640px){.stats{grid-template-columns:1fr 1fr}}
+.stats div{background:var(--bg);border-radius:8px;padding:8px}
+.stats span{display:block;color:var(--muted);font-size:12px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;color:#fff}
+.ok{background:var(--up)}.no{background:var(--down)}
+svg{width:100%;height:auto;display:block}
+.sub{color:var(--muted);font-size:13px;margin:0}
+.cond{background:var(--bg);border-radius:8px;padding:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;margin:8px 0;word-break:break-word}
+.rel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;padding-top:10px;border-top:1px dashed var(--line);font-size:14px}
+.rel input[type=number]{width:60px}
+.dir{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:14px}
+select{padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-family:inherit;font-size:13px}
+.samples{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
+.sm{padding:6px;text-align:center;font-size:11px;line-height:1.4}
+.sm svg{max-width:90px;margin:0 auto 4px}
+#toast{min-height:20px;font-size:13px;color:var(--muted)}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <h1>Candle Shape Visualizer</h1>
+    <p class="sub">Set O, H, L, C to see the candle and its ratios, export it, or generate random candles that match your rules.</p>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div id="inputs"></div>
+      <div class="warn" id="warn"></div>
+      <div class="btns" id="presets"></div>
+    </div>
+    <div class="card"><div id="chart"></div></div>
+  </div>
+
+  <div class="card">
+    <div id="type" style="margin-bottom:6px"></div>
+    <div class="stats" id="stats"></div>
+    <div class="btns exp">
+      <b style="font-size:13px">Export candle:</b>
+      <button id="xPng">PNG</button><button id="xSvg">SVG</button><button id="xJson">JSON</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Random candle generator</h2>
+    <p class="sub">Set a range per value (min &lt; value &lt; max) and toggle it on/off with the checkbox. A value that is off is free over 0–100. H ≥ max(O,C) and L ≤ min(O,C) are always enforced.</p>
+
+    <div class="dir"><b>Direction:</b>
+      <button data-d="bull" id="dBull">Bullish (C &gt; O)</button>
+      <button data-d="bear" id="dBear">Bearish (C &lt; O)</button>
+      <button data-d="any" id="dAny">Any</button>
+    </div>
+
+    <div id="rules"></div>
+    <div class="sub" style="margin-top:8px">Body vs. shadow: body = |O−C|, total shadow = upper + lower shadow (e.g. <code>2*(O,C) &lt; (H,L)</code>).</div>
+    <div class="rel" id="rel">
+      <input type="checkbox" id="relOn"><input type="number" id="k1" step="0.1" min="0"> ×
+      <select id="relA"></select>
+      <select id="relOp"><option value="<">&lt;</option><option value=">">&gt;</option><option value="<=">≤</option><option value=">=">≥</option></select>
+      <input type="number" id="k2" step="0.1" min="0"> ×
+      <select id="relB"></select>
+    </div>
+
+    <div class="cond" id="cond"></div>
+    <div class="btns">
+      <label style="font-size:13px">Count: <input type="number" id="cnt" value="100" min="1" max="500" style="width:70px;display:inline-block"></label>
+      <button class="pri" id="gen">Generate candles</button>
+      <span class="exp">
+        <button id="sCsv">Export CSV</button> <button id="sJson">Export rules (JSON)</button>
+      </span>
+    </div>
+    <div class="warn" id="gwarn"></div>
+    <div class="samples" id="samples"></div>
+    <p class="sub" id="sNote" style="margin-top:6px"></p>
+  </div>
+  <div id="toast"></div>
+</div>
+<script>
+const keys=['O','H','L','C'];
+const v={O:40,H:90,L:10,C:70};
+const presets={'Bullish':{O:40,H:90,L:10,C:70},'Bearish':{O:70,H:90,L:10,C:40},'Doji':{O:50,H:90,L:10,C:51},'Hammer':{O:70,H:75,L:10,C:80},'Shooting star':{O:30,H:90,L:25,C:20},'Bullish marubozu':{O:10,H:90,L:10,C:90},'Bearish marubozu':{O:90,H:90,L:10,C:10}};
+const rules={O:{on:true,min:50,max:100},H:{on:false,min:0,max:100},L:{on:false,min:0,max:100},C:{on:true,min:70,max:95}};
+const MEAS={body:'Body (O,C)',shadow:'Total shadow (H,L)',upper:'Upper shadow',lower:'Lower shadow',range:'Range (H−L)'};
+const rel={on:true,k1:2,a:'body',op:'<',k2:1,b:'shadow'};
+let dirMode='bull';
+let samples=[];
+const $=id=>document.getElementById(id);
+const fa=n=>n.toLocaleString('en-US',{maximumFractionDigits:1});
+const pct=n=>(n*100).toLocaleString('en-US',{maximumFractionDigits:1})+'%';
+const LIVE={up:'var(--up)',down:'var(--down)',muted:'var(--muted)',line:'var(--line)',text:'var(--muted)',bg:'none'};
+const EXP={up:'#16a34a',down:'#dc2626',muted:'#6b7385',line:'#d9dde5',text:'#6b7385',bg:'#ffffff'};
+
+function metrics(o,h,l,c){
+  const hi=Math.max(h,o,c),lo=Math.min(l,o,c),range=hi-lo,top=Math.max(o,c),bot=Math.min(o,c);
+  return {hi,lo,range,top,bot,body:range?(top-bot)/range:0,up:range?(hi-top)/range:0,low:range?(bot-lo)/range:0,
+    dir:c>o?'bull':c<o?'bear':'flat'};
+}
+function mv(n,s){const m=metrics(s.O,s.H,s.L,s.C),u=m.hi-m.top,l=m.bot-m.lo;return({body:m.top-m.bot,upper:u,lower:l,shadow:u+l,range:m.range})[n]}
+function relOk(s){if(!rel.on)return true;const a=rel.k1*mv(rel.a,s),b=rel.k2*mv(rel.b,s);
+  return rel.op==='<'?a<b:rel.op==='>'?a>b:rel.op==='<='?a<=b:a>=b}
+function dirOk(s){return dirMode==='any'||(dirMode==='bull'?s.C>s.O:s.C<s.O)}
+const relTxt=()=>`${rel.k1}*${rel.a} ${rel.op} ${rel.k2}*${rel.b}`;
+const dirTxt=()=>dirMode==='bull'?'C > O':dirMode==='bear'?'C < O':'';
+const colorOf=(m,cols)=>m.dir==='bull'?cols.up:m.dir==='bear'?cols.down:cols.muted;
+
+// o,h,l,c -> SVG string. norm=true: scale to the candle's own range; false: fixed 0..100 scale
+function svgCandle(o,h,l,c,{W,H,pad,bw,norm,cols,labels,frame,size}){
+  const m=metrics(o,h,l,c),sLo=norm?m.lo:0,sHi=norm?m.hi:100,rg=sHi-sLo;
+  const y=p=>rg?H-pad-((p-sLo)/rg)*(H-2*pad):H/2;
+  const col=colorOf(m,cols),cx=W/2,yo=y(o),yc=y(c),yh=y(m.hi),yl=y(m.lo);
+  const bt=Math.min(yo,yc),bh=Math.max(Math.abs(yo-yc),2);
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}"${size?` width="${W}" height="${H}"`:''} font-family="Arial,sans-serif">`;
+  if(cols.bg!=='none')s+=`<rect width="${W}" height="${H}" fill="${cols.bg}"/>`;
+  if(frame)s+=`<rect x="1" y="1" width="${W-2}" height="${H-2}" fill="none" stroke="${cols.line}" rx="4"/>`;
+  if(labels){
+    [['H',m.hi,yh],['L',m.lo,yl],['O',o,yo],['C',c,yc]].forEach(([n,val,yy])=>{
+      const right=n==='O'||n==='H';
+      s+=`<line x1="40" x2="260" y1="${yy}" y2="${yy}" stroke="${cols.line}" stroke-dasharray="3 3"/>
+      <text x="${right?270:30}" y="${yy+4}" text-anchor="${right?'start':'end'}" fill="${cols.text}" font-size="12">${n}=${Math.round(val*10)/10}</text>`;
+    });
+  }
+  s+=`<line x1="${cx}" x2="${cx}" y1="${yh}" y2="${yl}" stroke="${col}" stroke-width="${labels?3:2}"/>
+  <rect x="${cx-bw/2}" y="${bt}" width="${bw}" height="${bh}" fill="${m.dir==='flat'?'none':col}" stroke="${col}" stroke-width="2" rx="2"/></svg>`;
+  return s;
+}
+const MAIN=(cols,size)=>({W:300,H:340,pad:40,bw:70,norm:true,cols,labels:true,size});
+
+// ---------- editor ----------
+$('inputs').innerHTML=keys.map(k=>`<div class="row"><b>${k}</b><input type="range" id="r${k}" min="0" max="100" step="0.5"><input type="number" id="n${k}" step="0.5"></div>`).join('');
+keys.forEach(k=>{const u=e=>{v[k]=parseFloat(e.target.value)||0;render()};$('r'+k).oninput=u;$('n'+k).oninput=u});
+$('presets').innerHTML=Object.keys(presets).map(n=>`<button data-n="${n}">${n}</button>`).join('')+'<button id="fix">Auto-fix H and L</button>';
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='fix'){v.H=Math.max(v.H,v.O,v.C);v.L=Math.min(v.L,v.O,v.C)}else Object.assign(v,presets[b.dataset.n]);render()};
+
+function render(){
+  keys.forEach(k=>{$('r'+k).value=v[k];if(document.activeElement!==$('n'+k))$('n'+k).value=v[k]});
+  const m=metrics(v.O,v.H,v.L,v.C);
+  $('warn').textContent=(v.H<Math.max(v.O,v.C)||v.L>Math.min(v.O,v.C))?'⚠ Invalid values: H must be ≥ max(O,C) and L must be ≤ min(O,C). Use "Auto-fix H and L".':'';
+  $('chart').innerHTML=svgCandle(v.O,v.H,v.L,v.C,MAIN(LIVE));
+  let t;
+  if(!m.range)t='No range';
+  else if(m.body<0.1)t='Doji';
+  else if(m.up<0.05&&m.low<0.05)t=m.dir==='bull'?'Bullish marubozu':'Bearish marubozu';
+  else if(m.low>=2*m.body&&m.up<0.15)t='Hammer / hanging man';
+  else if(m.up>=2*m.body&&m.low<0.15)t='Shooting star / inverted hammer';
+  else t=m.dir==='bull'?'Bullish candle':m.dir==='bear'?'Bearish candle':'Neutral candle';
+  const chk=(txt,ok)=>` <span class="tag ${ok?'ok':'no'}">${txt} ${ok?'✓':'✗'}</span>`;
+  $('type').innerHTML=`<span class="tag" style="background:${colorOf(m,LIVE)}">${t}</span>`
+    +(dirMode!=='any'?chk(dirTxt(),dirOk(v)):'')+(rel.on?chk(relTxt(),relOk(v)):'');
+  const items=[['Range (H − L)',fa(m.range)],['Direction',m.dir==='bull'?'Bullish (C > O)':m.dir==='bear'?'Bearish (C < O)':'Neutral (C = O)'],
+    ['Body |C−O|',fa(m.top-m.bot)+' ('+pct(m.body)+')'],['Upper shadow',fa(m.hi-m.top)+' ('+pct(m.up)+')'],
+    ['Lower shadow',fa(m.bot-m.lo)+' ('+pct(m.low)+')'],['Body ÷ range',m.range?fa(m.body):'—']];
+  $('stats').innerHTML=items.map(([a,b])=>`<div><span>${a}</span>${b}</div>`).join('');
+}
+
+// ---------- rules + random generation ----------
+$('rules').innerHTML=keys.map(k=>`<div class="rr" id="rr${k}"><input type="checkbox" id="e${k}"><b>${k}</b><input type="number" id="mn${k}" step="0.5"><span>&lt; ${k} &lt;</span><input type="number" id="mx${k}" step="0.5"></div>`).join('');
+keys.forEach(k=>{
+  $('e'+k).onchange=e=>{rules[k].on=e.target.checked;updRules()};
+  $('mn'+k).oninput=e=>{rules[k].min=parseFloat(e.target.value);updRules()};
+  $('mx'+k).oninput=e=>{rules[k].max=parseFloat(e.target.value);updRules()};
+  $('e'+k).checked=rules[k].on;$('mn'+k).value=rules[k].min;$('mx'+k).value=rules[k].max;
+});
+function range(k){const r=rules[k];if(!r.on)return[0,100];const a=isNaN(r.min)?0:r.min,b=isNaN(r.max)?100:r.max;return[Math.min(a,b),Math.max(a,b)]}
+function updRules(){
+  keys.forEach(k=>$('rr'+k).classList.toggle('off',!rules[k].on));
+  $('rel').classList.toggle('off',!rel.on);
+  ['dBull','dBear','dAny'].forEach(id=>$(id).classList.toggle('sel',$(id).dataset.d===dirMode));
+  const parts=keys.filter(k=>rules[k].on).map(k=>{const[a,b]=range(k);return`${a} < ${k} < ${b}`});
+  if(dirMode!=='any')parts.push(dirTxt());
+  if(rel.on)parts.push(relTxt());
+  $('cond').textContent=parts.length?'if '+parts.join(' and '):'(no active conditions — full 0–100 range)';
+}
+document.querySelector('.dir').onclick=e=>{const b=e.target.closest('button');if(!b)return;dirMode=b.dataset.d;updRules();render()};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const r1=x=>Math.round(x*10)/10;
+function gen(){
+  const n=Math.max(1,Math.min(500,parseInt($('cnt').value)||100));
+  const R={};keys.forEach(k=>R[k]=range(k));
+  const out=[];let tries=0;const t0=performance.now();
+  while(out.length<n&&tries<n*4000&&performance.now()-t0<2000){
+    tries++;
+    const o=rnd(...R.O),c=rnd(...R.C);
+    const hLo=Math.max(R.H[0],o,c),lHi=Math.min(R.L[1],o,c);
+    if(hLo>R.H[1]||R.L[0]>lHi)continue;
+    const cand={O:r1(o),H:r1(rnd(hLo,R.H[1])),L:r1(rnd(R.L[0],lHi)),C:r1(c)};
+    if(!dirOk(cand)||!relOk(cand))continue;
+    out.push(cand);
+  }
+  samples=out;
+  $('gwarn').textContent=out.length?(out.length<n?`Only ${out.length} of ${n} candles could be generated (the conditions are restrictive).`:''):'⚠ No valid candle found with these conditions. Adjust the ranges, direction, or body/shadow rule.';
+  $('sNote').textContent=out.length?'All candles use a fixed 0–100 scale. Click a candle to open it in the editor above.':'';
+  $('samples').innerHTML=out.map((s,i)=>`<button class="sm" data-i="${i}">${svgCandle(s.O,s.H,s.L,s.C,{W:100,H:130,pad:8,bw:26,norm:false,cols:LIVE,frame:true})}O ${s.O} · H ${s.H}<br>L ${s.L} · C ${s.C}</button>`).join('');
+}
+$('gen').onclick=gen;
+$('samples').onclick=e=>{const b=e.target.closest('.sm');if(!b)return;Object.assign(v,samples[+b.dataset.i]);render();window.scrollTo({top:0,behavior:'smooth'})};
+
+// ---------- export (downloads capability) ----------
+const toast=t=>{$('toast').textContent=t;setTimeout(()=>{if($('toast').textContent===t)$('toast').textContent=''},4000)};
+const MIME={svg:'image/svg+xml',json:'application/json',csv:'text/csv',png:'image/png'};
+function save(name,data){
+  const ext=name.split('.').pop();
+  const blob=data instanceof Blob?data:new Blob([data],{type:(MIME[ext]||'text/plain')+';charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Saved: '+name);
+}
+function curJson(){const m=metrics(v.O,v.H,v.L,v.C);
+  return JSON.stringify({O:v.O,H:v.H,L:v.L,C:v.C,direction:m.dir,range:r1(m.range),body_ratio:+m.body.toFixed(4),upper_wick_ratio:+m.up.toFixed(4),lower_wick_ratio:+m.low.toFixed(4)},null,2)}
+$('xSvg').onclick=()=>save('candle.svg',svgCandle(v.O,v.H,v.L,v.C,MAIN(EXP,true)));
+$('xJson').onclick=()=>save('candle.json',curJson());
+$('xPng').onclick=()=>{
+  const img=new Image();
+  img.onload=()=>{const cv=document.createElement('canvas');cv.width=600;cv.height=680;
+    cv.getContext('2d').drawImage(img,0,0,600,680);
+    cv.toBlob(b=>b?save('candle.png',b):toast('PNG export failed'),'image/png')};
+  img.onerror=()=>toast('PNG export failed; use SVG instead.');
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svgCandle(v.O,v.H,v.L,v.C,MAIN(EXP,true)));
+};
+function need(){if(!samples.length){toast('Generate candles first.');return false}return true}
+$('sCsv').onclick=()=>{if(!need())return;
+  const rows=samples.map(s=>{const m=metrics(s.O,s.H,s.L,s.C);return[s.O,s.H,s.L,s.C,m.dir,m.body.toFixed(4),m.up.toFixed(4),m.low.toFixed(4)].join(',')});
+  save('candles.csv','O,H,L,C,direction,body_ratio,upper_wick_ratio,lower_wick_ratio\n'+rows.join('\n'))};
+$('sJson').onclick=()=>{   /* rules only: the generated `candles` list is for viewing on this page, not for the strategy program */
+  const cond=keys.filter(k=>rules[k].on).map(k=>({key:k,min:range(k)[0],max:range(k)[1]}));
+  save('candle_rules.json',JSON.stringify({direction:dirMode,conditions:cond,body_shadow_rule:rel.on?{expr:relTxt()}:null},null,2))};
+// ---------- init ----------
+const opts=Object.entries(MEAS).map(([k,t])=>`<option value="${k}">${t}</option>`).join('');
+$('relA').innerHTML=opts;$('relB').innerHTML=opts;
+$('relOn').checked=rel.on;$('k1').value=rel.k1;$('k2').value=rel.k2;$('relA').value=rel.a;$('relB').value=rel.b;$('relOp').value=rel.op;
+const num=x=>{const n=parseFloat(x);return isNaN(n)?1:n};
+const chg=()=>{rel.on=$('relOn').checked;rel.k1=num($('k1').value);rel.k2=num($('k2').value);rel.a=$('relA').value;rel.b=$('relB').value;rel.op=$('relOp').value;updRules();render()};
+['relOn','k1','k2','relA','relB','relOp'].forEach(id=>{$(id).oninput=chg;$(id).onchange=chg});
+render();updRules();gen();
+</script>
+</body>
+</html>

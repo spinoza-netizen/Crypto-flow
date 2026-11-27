@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LCW Rank Signals</title>
+<style>
+  :root { color-scheme: light dark; --line: rgba(128,128,128,.35); --good: #1a9d5a; --bad: #d64545; --muted: #888; }
+  body { font-family: system-ui, Arial, sans-serif; margin: 16px; font-size: 14px; }
+  h1 { font-size: 1.25rem; margin: 0 0 8px; }
+  h2 { font-size: 1rem; margin: 22px 0 6px; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+  .box span { margin-right: 18px; white-space: nowrap; }
+  .err { border-color: var(--bad); color: var(--bad); }
+  .ctrl label { margin-right: 14px; white-space: nowrap; }
+  .ctrl input { width: 70px; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  th:nth-child(1), td:nth-child(1), th:nth-child(2), td:nth-child(2) { text-align: left; }
+  tr.sig td:first-child { border-left: 4px solid var(--good); }
+  .pos { color: var(--good); } .neg { color: var(--bad); } .na { color: var(--muted); }
+  .ok { color: var(--good); } .no { color: var(--bad); }
+  .chk { margin-right: 6px; }
+  .legend { color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.6; }
+</style>
+</head>
+<body>
+
+<h1>LiveCoinWatch - Rank Change Signals (vs BTC)</h1>
+
+<div class="box" id="status">Loading...</div>
+
+<div class="box ctrl">
+  <label>Window (min) <input type="number" id="p_window" min="1" max="1440"></label>
+  <label>Min rise (positions) <input type="number" id="p_min_rise" min="1"></label>
+  <label>24h top N <input type="number" id="p_day_top" min="1"></label>
+  <label>Min volume (BTC) <input type="number" id="p_min_volume" min="0" step="any"></label>
+  <button id="apply">Apply</button>
+</div>
+
+<div class="box" id="info"></div>
+
+<h2 id="h_sig">Signals</h2>
+<div class="wrap"><table id="t_sig"></table></div>
+
+<h2>Top 20 climbers (signal or not)</h2>
+<div class="wrap"><table id="t_mov"></table></div>
+
+<div class="legend">
+  Position 1 = strongest: all coins sorted by 1h change vs BTC, descending (computed only among coins present in both snapshots).<br>
+  Rise = previous position - current position (positive = climbed). 24h pos = position in the 24h change ranking now.<br>
+  Vol pos / Vol rise = same idea, ranked by 1h volume change. Changes are % relative to BTC; volume and cap are in BTC.<br>
+  Checks: Rise = climbed enough, 24h = inside 24h top N, Price = 1h change not negative, Vol = min 24h volume, Vol+ = 1h volume not shrinking.
+</div>
+
+<script>
+const REFRESH_MS = 15000;
+const PARAMS = ["window", "min_rise", "day_top", "min_volume"];
+let inputsFilled = false;
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+function pct(v) {
+  if (v == null) return '<span class="na">-</span>';
+  const cls = v > 0 ? "pos" : v < 0 ? "neg" : "";
+  return `<span class="${cls}">${v > 0 ? "+" : ""}${v.toFixed(2)}%</span>`;
+}
+function rise(v) {
+  const cls = v > 0 ? "pos" : v < 0 ? "neg" : "";
+  return `<span class="${cls}">${v > 0 ? "+" : ""}${v}</span>`;
+}
+function num(v, d) {
+  return v == null ? '<span class="na">-</span>' : Number(v).toLocaleString(undefined, { maximumFractionDigits: d });
+}
+function price(v) {
+  return v == null ? '<span class="na">-</span>' : Number(v).toPrecision(4);
+}
+function time(ts) {
+  return ts ? new Date(ts * 1000).toLocaleTimeString() : "-";
+}
+function ago(sec) {
+  if (sec == null) return "-";
+  if (sec < 120) return sec + " s";
+  if (sec < 7200) return Math.round(sec / 60) + " min";
+  return (sec / 3600).toFixed(1) + " h";
+}
+
+const CHECKS = [
+  ["rise", "Rise"], ["day_confirm", "24h"], ["price_up", "Price"], ["volume", "Vol"], ["volume_growing", "Vol+"]
+];
+function checks(c) {
+  return CHECKS.map(([k, label]) =>
+    `<span class="chk ${c[k] ? "ok" : "no"}">${label} ${c[k] ? "&#10003;" : "&#10007;"}</span>`).join("");
+}
+
+const COLUMNS = [
+  ["#", i => i.index],
+  ["Coin", i => `<b>${esc(i.code)}</b> <span class="na">${esc(i.name)}</span>`],
+  ["1h pos (prev &rarr; now)", i => `${i.pos_1h_prev} &rarr; ${i.pos_1h_now}`],
+  ["Rise", i => rise(i.rise_1h)],
+  ["24h pos", i => i.pos_24h_now],
+  ["1h change", i => pct(i.change_1h_pct)],
+  ["24h change", i => pct(i.change_24h_pct)],
+  ["Volume 24h (BTC)", i => num(i.volume_btc, 0)],
+  ["Vol 1h change", i => pct(i.vol_change_1h_pct)],
+  ["Vol 24h change", i => pct(i.vol_change_24h_pct)],
+  ["Vol pos", i => i.vol_pos_now],
+  ["Vol rise", i => rise(i.vol_rise)],
+  ["Vol / Cap", i => num(i.volmcap, 4)],
+  ["Cap (BTC)", i => num(i.cap_btc, 0)],
+  ["Price (BTC)", i => price(i.price_btc)],
+  ["Checks", i => checks(i.checks)]
+];
+
+function renderTable(id, items, emptyText) {
+  const t = document.getElementById(id);
+  if (!items || items.length === 0) {
+    t.innerHTML = `<tr><td class="na" style="text-align:left">${esc(emptyText)}</td></tr>`;
+    return;
+  }
+  let html = "<thead><tr>" + COLUMNS.map(c => `<th>${c[0]}</th>`).join("") + "</tr></thead><tbody>";
+  items.forEach((item, idx) => {
+    item.index = idx + 1;
+    html += `<tr class="${item.signal ? "sig" : ""}">` + COLUMNS.map(c => `<td>${c[1](item)}</td>`).join("") + "</tr>";
+  });
+  t.innerHTML = html + "</tbody>";
+}
+
+function renderStatus(s) {
+  const box = document.getElementById("status");
+  if (!s) { box.className = "box err"; box.textContent = "Cannot reach /api/lcw/status"; return; }
+  const span = s.oldest_ts && s.newest_ts ? ago(s.newest_ts - s.oldest_ts) : "-";
+  let html =
+    `<span>Last snapshot: <b>${time(s.newest_ts)}</b> (${ago(s.age_seconds)} ago)</span>` +
+    `<span>Coins in last snapshot: <b>${s.coins_in_last || "-"}</b></span>` +
+    `<span>Rows in DB: <b>${num(s.rows, 0)}</b></span>` +
+    `<span>History span: <b>${span}</b></span>` +
+    `<span>Consecutive errors: <b>${s.consecutive_errors}</b></span>`;
+  if (s.last_error) html += `<br>Last error (${time(s.last_error_ts)}): ${esc(s.last_error)}`;
+  box.className = "box" + (s.last_error ? " err" : "");
+  box.innerHTML = html;
+}
+
+function renderSignals(d) {
+  const info = document.getElementById("info");
+  if (!d) {
+    info.className = "box err"; info.textContent = "Cannot reach /api/lcw/signals";
+    return;
+  }
+  if (!d.available) {
+    info.className = "box"; info.textContent = "Signals not available: " + d.reason;
+    renderTable("t_sig", [], "-");
+    renderTable("t_mov", [], "-");
+    document.getElementById("h_sig").textContent = "Signals";
+    return;
+  }
+  info.className = "box";
+  info.innerHTML =
+    `<span>Compared: <b>${time(d.prev_ts)}</b> &rarr; <b>${time(d.now_ts)}</b> (actual window ${d.window_minutes} min)</span>` +
+    `<span>Coins compared: <b>${d.universe}</b></span>` +
+    `<span>Min deltas: price &ge; ${d.params.min_delta_hour}, vol &ge; ${d.params.min_deltav_hour}</span>`;
+  document.getElementById("h_sig").textContent = `Signals (${d.signals.length})`;
+  renderTable("t_sig", d.signals, "No coin matches all conditions right now.");
+  renderTable("t_mov", d.movers, "No data.");
+
+  if (!inputsFilled) {
+    PARAMS.forEach(k => { document.getElementById("p_" + k).value = d.params[k]; });
+    inputsFilled = true;
+  }
+}
+
+async function getJson(url) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) { return null; }
+}
+
+async function load() {
+  const q = new URLSearchParams();
+  PARAMS.forEach(k => {
+    const v = document.getElementById("p_" + k).value;
+    if (v !== "") q.set(k, v);
+  });
+  const [status, signals] = await Promise.all([
+    getJson("/api/lcw/status"),
+    getJson("/api/lcw/signals?" + q.toString())
+  ]);
+  renderStatus(status);
+  renderSignals(signals);
+}
+
+document.getElementById("apply").addEventListener("click", load);
+load();
+setInterval(load, REFRESH_MS);
+</script>
+</body>
+</html>

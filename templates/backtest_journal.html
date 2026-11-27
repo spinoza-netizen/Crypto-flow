@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Manual backtest journal</title>
+<style>
+:root{--bg:#000;--pn:#050505;--tx:#e6e8ec;--mu:#8b93a3;--gr:rgba(255,255,255,.22);--ln:rgba(255,255,255,.6);--up:#26a69a;--dn:#ef5350;--ac:#7c3aed}
+html:root:root{--bg:#000;--pn:#050505;--tx:#e6e8ec;--mu:#8b93a3;--gr:rgba(255,255,255,.22);--ln:rgba(255,255,255,.6);color-scheme:dark}
+html,body{margin:0;min-height:100%}body{background:var(--bg);color:var(--tx);font:13px system-ui,Tahoma,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--pn);border-bottom:1px solid var(--ln)}header h1{font-size:16px;margin:0 12px 0 0}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--gr);border-radius:4px;padding:3px 8px}button{cursor:pointer}button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+a{color:#a78bfa}.mu{color:var(--mu)}.up{color:var(--up)}.dn{color:var(--dn)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px}.bar label{display:flex;gap:4px;align-items:center}
+.tab{display:none;padding:0 12px 16px}.tab.on{display:block}
+.box{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:10px;margin-top:8px;overflow:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0}.card{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:6px 10px}.card b{display:block;font-size:16px}.card span{font-size:11px;color:var(--mu)}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:12px}@media(max-width:1000px){.grid{display:block}}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:3px 6px;border-top:1px solid var(--gr);text-align:left;white-space:nowrap}th{color:var(--mu);font-weight:400;position:sticky;top:0;background:var(--pn)}
+tr.r{cursor:pointer}tr.r:hover,tr.r.sel{background:rgba(255,255,255,.06)}.pill{font-size:10px;padding:1px 5px;border-radius:3px;border:1px solid var(--gr);color:var(--mu)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px}.kv>span:nth-child(odd){color:var(--mu)}
+.f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.f input,.f select,.f textarea{flex:1;min-width:120px}textarea{width:100%;box-sizing:border-box}
+canvas{width:100%;height:230px;background:var(--bg);border:1px solid var(--gr);border-radius:6px}
+h4{margin:12px 0 4px}#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#334155;color:#fff;padding:6px 12px;border-radius:6px;display:none;z-index:9}
+</style></head><body>
+<header><h1>🧪 Manual backtest journal</h1>
+ <button data-tab="j" class="on">Journal</button><button data-tab="s">Sessions</button>
+ <span style="flex:1"></span><span class="mu" id="cnt"></span><a href="/api/bt/journal.csv" id="csv">⬇ CSV</a><a href="/">← Chart</a></header>
+
+<div class="tab on" id="t_j">
+ <div class="bar"><select id="fS"><option value="">All sessions</select><select id="fA"><option value="">All assets</select>
+  <select id="fD"><option value="">Long + Short<option>long<option>short</select><select id="fR"><option value="">Any result<option>targeted<option>stopped<option>closed</select>
+  <input id="fG" placeholder="strategy" size="12"><input id="fE" placeholder="emotion" size="10">
+  <label><input type="checkbox" id="fC"> cancelled</label><label><input type="checkbox" id="fV"> running sessions</label></div>
+ <div class="cards" id="stats"></div>
+ <div class="grid"><div class="box" id="lst" style="max-height:78vh"></div><div class="box" id="det"><div class="mu">Select a position.</div></div></div>
+</div>
+<div class="tab" id="t_s"><div class="box" id="ses"></div></div>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id),API=location.protocol==='file:'?'http://127.0.0.1:5000':'';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const J=(p,m,b)=>fetch(API+'/api/bt'+p,{method:m||'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j});
+let T1=0;const msg=t=>{const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(T1);T1=setTimeout(()=>e.style.display='none',2600)};
+const n2=v=>v==null||v===''||isNaN(+v)?'—':(+v).toFixed(2),R=v=>v==null?'—':((+v>=0?'+':'')+(+v).toFixed(2)+'R'),D=v=>v==null?'—':((+v>=0?'+$':'−$')+Math.abs(+v).toFixed(2));
+const cls=v=>(+v||0)>=0?'up':'dn';
+/* times: a position of a finished session has *_real strings; of a running session only the fake time (hour + weekday are real, the date is not) */
+function tm(p,k){const real=p[k+'_real'];if(real)return real;const t=p[k+'_t'];if(t==null)return '—';const d=new Date(t),w=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()],pd=n=>String(n).padStart(2,'0');return w+' '+pd(d.getUTCHours())+':'+pd(d.getUTCMinutes())+' UTC'}
+let POSN=[],STATS={},CUR=null,SES=[];
+function flatten(o){const rows=[],lab=k=>String(k).replace(/_/g,' ');const fm=v=>typeof v==='number'?(Number.isInteger(v)?String(v):v.toFixed(2)):String(v);
+ const walk=(x,pre)=>Object.entries(x||{}).forEach(([k,v])=>{if(v==null)return;if(typeof v==='object'&&!Array.isArray(v))return walk(v,pre+lab(k)+' ');rows.push([pre+lab(k),Array.isArray(v)?v.map(fm).join(' – '):fm(v),typeof v==='number'?v:null])});walk(o,'');return rows}
+function qs(){const p=new URLSearchParams(),g=id=>$(id).value.trim();[['session_id','fS'],['asset','fA'],['side','fD'],['result','fR'],['strategy','fG'],['emotion','fE']].forEach(([k,i])=>g(i)&&p.set(k,g(i)));if($('fC').checked)p.set('cancelled','1');if($('fV').checked)p.set('include_active','1');return p.toString()}
+async function load(first){let r;try{r=await J('/journal?'+qs())}catch(e){$('cnt').textContent='Backtest server: '+e.message;return}
+ POSN=r.positions||[];STATS=r.stats||{};$('cnt').textContent=POSN.length+' positions';
+ if(first){const sess=[...new Set(POSN.map(p=>p.session_id))],assets=[...new Set(POSN.map(p=>p.asset).filter(Boolean))].sort();
+  $('fS').innerHTML='<option value="">All sessions'+sess.map(s=>`<option>${esc(s)}`).join('');$('fA').innerHTML='<option value="">All assets'+assets.map(a=>`<option>${esc(a)}`).join('')}
+ renderStats();renderList();const q=new URLSearchParams(location.search).get('pos');if(q&&first)openPos(+q)}
+function renderStats(){const rows=flatten(STATS);$('stats').innerHTML=rows.length?rows.map(([k,v,n])=>`<div class="card"><b class="${/r$|pnl|expect/.test(k)&&n!=null?cls(n):''}">${esc(v)}</b><span>${esc(k)}</span></div>`).join(''):'<div class="mu">No finished trades match the filter.</div>'}
+function renderList(){$('lst').innerHTML=POSN.length?`<table><tr><th>#<th>Session<th>Asset<th>Side<th>TF<th>Result<th>R<th>P&amp;L<th>Strategy<th>Emotion<th>★<th>Entry</tr>`+POSN.map(p=>`<tr class="r${CUR===p.id?' sel':''}" data-id="${p.id}"><td>${esc(p.n||p.id)}<td>${esc(p.session_id)}<td>${p.revealed?esc(p.asset||''):'<span class=mu>hidden</span>'}<td class="${p.side==='long'?'up':'dn'}">${esc(p.side)}<td>${esc(p.tf||'')}<td>${esc(p.result||p.status||'')}${p.ambiguous?' <span class=pill title="stop and target in the same candle">amb</span>':''}<td class="${cls(p.r_net)}">${R(p.r_net)}<td class="${cls(p.pnl_net)}">${D(p.pnl_net)}<td>${esc(p.strategy||'')}<td>${esc(p.emotion||'')}<td>${p.rating?'★'.repeat(p.rating):''}<td class=mu>${esc(tm(p,'entry'))}</tr>`).join('')+'</table>':'<div class="mu">No positions yet. Start a backtest from the chart (Backtest button) and end the session to see its trades here.</div>'}
+$('lst').onclick=e=>{const r=e.target.closest('tr.r');if(r)openPos(+r.dataset.id)};
+['fS','fA','fD','fR','fC','fV'].forEach(i=>$(i).onchange=()=>load());['fG','fE'].forEach(i=>$(i).oninput=()=>{clearTimeout(T1);T1=setTimeout(()=>load(),400)});
+$('csv').onclick=e=>{};
+/* ---- detail ---- */
+const candleOf=a=>Array.isArray(a)?{t:a[0],o:a[1],h:a[2],l:a[3],c:a[4]}:a;
+function snapshot(cv,p,snap){const c=((snap&&(snap.c||snap.candles))||[]).map(candleOf);const ctx=cv.getContext('2d'),W=cv.width=cv.clientWidth*2,H=cv.height=cv.clientHeight*2;ctx.clearRect(0,0,W,H);if(!c.length){ctx.fillStyle='#8b93a3';ctx.font='24px sans-serif';ctx.fillText('no candles stored',20,40);return}
+ const levels=[p.entry_price,p.stop_initial,...(p.targets||[]).map(g=>g.price)].filter(v=>v!=null),hi=Math.max(...c.map(k=>k.h),...levels),lo=Math.min(...c.map(k=>k.l),...levels),sp=(hi-lo)||1,Y=v=>16+(hi-v)/sp*(H-32),bw=W/c.length;
+ const line=(v,col,dash)=>{ctx.strokeStyle=col;ctx.setLineDash(dash||[]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,Y(v));ctx.lineTo(W,Y(v));ctx.stroke();ctx.setLineDash([])};
+ if(p.entry_price!=null)line(p.entry_price,'#9ca3af',[8,6]);if(p.stop_initial!=null)line(p.stop_initial,'#ef5350',[8,6]);(p.targets||[]).forEach(g=>line(g.price,g.hit?'#26a69a':'rgba(38,166,154,.5)',[8,6]));
+ c.forEach((k,i)=>{const x=i*bw+bw/2,up=k.c>=k.o;ctx.strokeStyle=ctx.fillStyle=up?'#26a69a':'#ef5350';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,Y(k.h));ctx.lineTo(x,Y(k.l));ctx.stroke();ctx.fillRect(x-bw*.32,Math.min(Y(k.o),Y(k.c)),bw*.64,Math.max(2,Math.abs(Y(k.o)-Y(k.c))))});
+ const at=t=>{let b=0;c.forEach((k,i)=>{if(Math.abs(k.t-t)<Math.abs(c[b].t-t))b=i});return b*bw+bw/2},mark=(t,v,col)=>{if(t==null||v==null)return;ctx.fillStyle=col;ctx.beginPath();ctx.arc(at(t),Y(v),7,0,7);ctx.fill()};
+ mark(p.entry_t,p.entry_price,'#fff');(p.exits||[]).forEach(x=>mark(x.t,x.price,x.kind==='stop'?'#ef5350':'#26a69a'))}
+async function openPos(id){CUR=id;renderList();const d=$('det');d.innerHTML='<div class="mu">Loading...</div>';let r;try{r=await J('/journal/'+id)}catch(e){d.innerHTML='<div class="mu">'+esc(e.message)+'</div>';return}
+ const p=r.position||r,log=r.log||[],snap=r.candles;
+ const kv=[['Asset',p.revealed?esc(p.asset_name||p.asset||''):'<span class=mu>hidden until the session ends</span>'],['Placed',esc(tm(p,'placed'))],['Entered',esc(tm(p,'entry'))],['Exited',esc(tm(p,'exit'))],['Order',esc(p.order_type)+' · TF '+esc(p.tf||'')],['Entry / stop (first)',n2(p.entry_price)+' / '+n2(p.stop_initial)],
+  ['Stop now',n2(p.stop)],['Targets',(p.targets||[]).map((g,i)=>`TP${i+1} ${g.price} ${g.pct}%${g.hit?' ✓':''}`).join(' · ')||'—'],['Quantity / notional',n2(p.qty0)+' / $'+n2(p.notional)],['Risk',D(p.risk_amount).replace('+','')+' ('+n2(p.risk_pct)+'% of $'+n2(p.balance_at_entry)+')'],
+  ['Fees',n2(p.fees)],['P&L gross → net',D(p.pnl_gross)+' → '+D(p.pnl_net)],['R gross → net',R(p.r_gross)+' → '+R(p.r_net)],['Best / worst (R)',R(p.mfe_r)+' / '+R(p.mae_r)],['Candles held',p.bars_held==null?'—':p.bars_held],['Break-even after',p.be_r?p.be_r+'R'+(p.be_armed?' (armed)':''):'off'],['Ambiguous candle',p.ambiguous?'yes - stop assumed':'no']];
+ d.innerHTML=`<h3 style="margin:0">#${esc(p.n||p.id)} <span class="${p.side==='long'?'up':'dn'}">${esc(p.side)}</span> · <span class="${cls(p.r_net)}">${R(p.r_net)}</span> <span class="pill">${esc(p.result||p.status)}</span></h3><div class="kv" style="margin:6px 0">${kv.map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join('')}</div>
+ <canvas id="cv"></canvas>
+ <h4>Exits</h4>${(p.exits||[]).length?'<table><tr><th>When<th>Kind<th>%<th>Price<th>P&amp;L<th>R</tr>'+p.exits.map(x=>`<tr><td class=mu>${esc(tm({exit_t:x.t},'exit'))}<td>${esc(x.kind)}${x.n?' '+x.n:''}<td>${n2(x.pct)}<td>${n2(x.price)}<td class="${cls(x.pnl)}">${D(x.pnl)}<td>${R(x.r)}</tr>`).join('')+'</table>':'<div class=mu>none</div>'}
+ <h4>Position log</h4>${log.length?log.map(l=>`<div class=mu>${esc(Object.entries(l).filter(([k])=>k!=='id').map(([k,v])=>k==='t'?tm({x_t:v},'x'):k+': '+(typeof v==='object'?JSON.stringify(v):v)).join(' · '))}</div>`).join(''):'<div class=mu>empty</div>'}
+ <h4>My notes</h4><div class="f"><input id="nSt" placeholder="strategy" value="${esc(p.strategy||'')}"><input id="nTg" placeholder="tags, comma separated" value="${esc((p.tags||[]).join(', '))}"></div>
+ <div class="f"><input id="nEm" placeholder="emotion" value="${esc(p.emotion||'')}"><select id="nRt"><option value="">rating</option>${[1,2,3,4,5].map(i=>`<option value="${i}"${+p.rating===i?' selected':''}>${'★'.repeat(i)}</option>`).join('')}</select></div>
+ <textarea id="nEr" rows="2" placeholder="Why did I enter?">${esc(p.entry_reason||'')}</textarea><textarea id="nMs" rows="2" placeholder="Mistake / what I would do differently">${esc(p.mistake||'')}</textarea><textarea id="nNt" rows="3" placeholder="Notes">${esc(p.note||'')}</textarea>
+ <div class="f"><button id="nSv">Save notes</button></div>`;
+ snapshot($('cv'),p,snap);
+ $('nSv').onclick=async()=>{try{await J('/positions/'+p.id,'PATCH',{strategy:$('nSt').value.trim(),tags:$('nTg').value.split(',').map(x=>x.trim()).filter(Boolean),emotion:$('nEm').value.trim(),rating:$('nRt').value?+$('nRt').value:null,entry_reason:$('nEr').value,mistake:$('nMs').value,note:$('nNt').value});msg('Saved');load()}catch(e){msg('Not saved: '+e.message)}}}
+/* ---- sessions ---- */
+async function loadSes(){let r;try{r=await J('/sessions')}catch(e){$('ses').innerHTML='<div class=mu>'+esc(e.message)+'</div>';return}SES=Array.isArray(r)?r:(r.sessions||[]);
+ $('ses').innerHTML=SES.length?'<table><tr><th>Session<th>Status<th>Asset<th>Positions<th>Trades<th>Total R<th>P&amp;L<th></tr>'+SES.map(s=>`<tr><td>${esc(s.id)}<td>${esc(s.status)}<td>${s.asset?esc(s.asset.name||s.asset.id||''):'<span class=mu>hidden</span>'}<td>${s.positions==null?'':s.positions}<td>${s.trades==null?'':s.trades}<td class="${cls(s.total_r)}">${R(s.total_r)}<td class="${cls(s.pnl)}">${D(s.pnl)}<td>${s.status==='active'?`<a href="/?bt=${encodeURIComponent(s.id)}">Resume on the chart</a> `:`<a href="#" data-flt="${esc(s.id)}">Show trades</a> `}<a href="#" data-del="${esc(s.id)}" class="dn">Delete</a></tr>`).join('')+'</table>':'<div class=mu>No sessions yet.</div>'}
+$('ses').onclick=async e=>{const f=e.target.closest('[data-flt]'),d=e.target.closest('[data-del]');if(f){e.preventDefault();document.querySelector('[data-tab=j]').click();$('fS').innerHTML+=`<option>${esc(f.dataset.flt)}</option>`;$('fS').value=f.dataset.flt;load()}
+ else if(d){e.preventDefault();if(!confirm('Delete session '+d.dataset.del+' with all its positions?'))return;try{await J('/sessions/'+d.dataset.del,'DELETE');loadSes();load(true)}catch(err){msg(err.message)}}};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t_'+b.dataset.tab));if(b.dataset.tab==='s')loadSes()});
+load(true);
+</script></body></html>

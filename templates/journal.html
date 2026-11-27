@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Trading Journal</title>
+<style>
+:root{--bg:#fff;--pn:#f3f4f7;--tx:#1b1f2a;--mu:#7b8294;--gr:#e6e9f0;--up:#16a34a;--dn:#dc2626;--ac:#2563eb}
+@media (prefers-color-scheme:dark){:root{--bg:#131722;--pn:#1e222d;--tx:#d1d4dc;--mu:#787b86;--gr:#2a2e39;--up:#26a69a;--dn:#ef5350;--ac:#2962ff}}
+html,body{margin:0;height:100%}body{background:var(--bg);color:var(--tx);font:13px system-ui,Tahoma,sans-serif;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;background:var(--pn)}header h1{font-size:16px;margin:0 12px 0 0}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--gr);border-radius:4px;padding:3px 8px}button{cursor:pointer}button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+a{color:var(--ac)}.mu{color:var(--mu)}.up{color:var(--up)}.dn{color:var(--dn)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px}
+.tab{display:none;flex:1;overflow:auto;padding:0 12px 12px}.tab.on{display:block}
+#t_pos.on{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 380px}
+@media(max-width:1000px){#t_pos.on{display:block}}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.card{background:var(--pn);border-radius:8px;padding:8px 10px}.card b{display:block;font-size:18px}
+.box{background:var(--pn);border-radius:8px;padding:10px;margin-top:12px;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:4px 6px;border-top:1px solid var(--gr);text-align:right;white-space:nowrap}th{color:var(--mu);font-weight:400;position:sticky;top:0;background:var(--pn)}
+td.l,th.l{text-align:left}tr.r{cursor:pointer}tr.r:hover td,tr.sel td{background:var(--bg)}
+#side textarea{width:100%;box-sizing:border-box}#side .f{display:flex;justify-content:space-between;gap:8px;margin:3px 0;align-items:center}
+.form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pill{font-size:10px;padding:1px 5px;border-radius:3px;background:var(--bg);color:var(--mu)}
+.dtb{width:100%;border-collapse:collapse;font-size:11.5px}.dtb td,.dtb th{padding:2px 4px;border-top:1px solid var(--gr);vertical-align:top;text-align:left}.dtb th{color:var(--mu);font-weight:400}.dtb td:first-child{color:var(--mu);white-space:nowrap}.dtb tr.grp td{background:var(--bg);font-weight:700;color:var(--tx)}.bar2{display:inline-block;height:6px;background:var(--up);border-radius:3px;vertical-align:middle}
+/* very dark black theme, thin white lines between cards */
+html:root:root{--bg:#000;--pn:#050505;--tx:#e6e8ec;--mu:#8b93a3;--gr:rgba(255,255,255,.22);--ln:rgba(255,255,255,.6);color-scheme:dark}
+.box,.card{border:1px solid var(--ln)}header{border-bottom:1px solid var(--ln)}
+</style></head><body>
+<header><h1>📒 Trading Journal</h1>
+ <button data-tab="pos" class="on">Positions</button><button data-tab="led">Ledger (deposits / withdrawals)</button><button data-tab="acc">Accounts / platforms</button>
+ <span style="flex:1"></span><span class="mu" id="cnt"></span><a href="/">← Chart</a></header>
+
+<!-- ============ POSITIONS ============ -->
+<div class="tab on" id="t_pos"><div>
+ <div class="bar" style="padding-left:0">
+  <select id="fs"><option value="">All status<option>open<option>pending<option>target<option>stopped<option>closed<option>cancelled</select>
+  <select id="fm"><option value="">Real + Demo<option value="real">Real only<option value="demo">Demo only<option value="forward">Forward tests only</select>
+  <select id="fa"><option value="">All accounts</select><select id="fy"><option value="">All symbols</select><select id="fe"><option value="">All emotions</select>
+  <select id="fd"><option value="">Long &amp; Short<option>long<option>short</select>
+  <label class="mu">from <input type="date" id="ff"></label><label class="mu">to <input type="date" id="ft"></label>
+  <input id="fq" placeholder="search tag / note" style="width:130px"><button id="fx">Reset</button><button id="bx">⬇ CSV</button><button id="bcov" title="Which information is recorded for your positions, and which is not">📋 Data coverage</button></div>
+ <div class="box" id="cov" style="display:none"></div>
+ <div class="cards" id="cards"></div>
+ <div class="box"><b>Account equity ($)</b> <span class="mu">(ledger of the selected accounts)</span><svg id="eq2" width="100%" height="150" viewBox="0 0 600 150" preserveAspectRatio="none"></svg></div>
+ <div class="box"><b>Equity curve (cumulative R)</b><svg id="eq" width="100%" height="150" viewBox="0 0 600 150" preserveAspectRatio="none"></svg></div>
+ <div class="box"><b>By emotion at entry</b><table id="te"></table></div>
+ <div class="box"><b>By symbol</b><table id="ts"></table></div>
+ <div class="box" style="max-height:60vh"><b>Positions</b>
+  <table id="tb"><thead><tr><th class="l">Entered<th class="l">Mode<th class="l">Account<th class="l">Symbol<th class="l">Side<th>Type<th>Entry<th>SL<th>TP<th>Exit<th>Status<th>PnL %<th>PnL $<th>R<th>Risk %<th>MFE %<th>MAE %<th>Bars<th>Duration<th class="l">Emotion<th class="l">Note</thead><tbody></tbody></table></div>
+</div>
+<div id="side"><div class="box" style="margin-top:12px"><div class="mu" id="hint">Select a position</div><div id="det" style="display:none">
+ <b id="dh"></b><canvas id="cv" width="360" height="200" style="width:100%;margin:6px 0;background:var(--bg);border-radius:6px"></canvas>
+ <div class="f"><span>Entry emotion</span><select id="ee"></select></div><textarea id="en" rows="3" placeholder="Entry note"></textarea>
+ <div class="f"><span>Exit emotion</span><select id="xe"></select></div><textarea id="xn" rows="3" placeholder="Exit review / lessons"></textarea>
+ <div class="f"><span>Tags</span><input id="tg" style="flex:1"></div>
+ <div class="f"><button id="sv">Save notes</button><a id="cc" href="#">⬇ candles CSV</a><button id="ad" title="Every stored field of this position, and what is empty">📋 All data</button><button id="dl">Delete</button></div><div id="alld" style="display:none;margin-top:6px"></div></div></div></div></div>
+
+<!-- ============ LEDGER ============ -->
+<div class="tab" id="t_led">
+ <div class="bar" style="padding-left:0"><select id="la"><option value="">All accounts</select>
+  <select id="lt"><option value="">All types<option>deposit<option>withdrawal<option>adjustment<option>trade</select>
+  <label class="mu">from <input type="date" id="lf"></label><label class="mu">to <input type="date" id="ltt"></label><button id="lx">Reset</button><button id="lcsv">⬇ CSV</button></div>
+ <div class="box form" style="margin-top:0"><b>New transaction</b><select id="na"></select><select id="ny"><option>deposit<option>withdrawal</select>
+  <input id="nm" type="number" step="any" min="0" placeholder="amount $" style="width:100px"><input id="nd" type="datetime-local" title="empty = now"><input id="nn" placeholder="note" style="flex:1;min-width:120px"><button id="nb">Add</button></div>
+ <div class="cards" id="lcards" style="margin-top:12px"></div>
+ <div class="box" style="max-height:65vh"><b>Statement</b>
+  <table id="tl"><thead><tr><th class="l">Date<th class="l">Account<th class="l">Type<th>Amount<th>Balance<th class="l">Note<th></thead><tbody></tbody></table></div></div>
+
+<!-- ============ ACCOUNTS ============ -->
+<div class="tab" id="t_acc">
+ <div class="box form" style="margin-top:12px"><b>New account</b><input id="an" placeholder="name" style="width:120px"><input id="ae" placeholder="email" style="width:170px"><input id="ax" placeholder="exchange (binance, bybit ...)" style="width:190px">
+  <select id="at"><option>real<option>demo</select><input id="ad" type="number" step="any" min="0" placeholder="initial deposit $" style="width:130px"><button id="ab">Add account</button>
+  <span style="flex:1"></span><a id="aj" target="_blank">JSON (email / exchange / total_assets)</a></div>
+ <div class="box"><b>Money by platform</b><table id="ta"></table></div>
+ <div class="box"><b>Accounts</b>
+  <table id="tc"><thead><tr><th class="l">Name<th class="l">E-mail<th class="l">Exchange<th class="l">Type<th>Deposits<th>Withdrawals<th>Realized P&amp;L<th>Open risk<th>Total assets<th></thead><tbody></tbody></table>
+  <div class="mu" style="margin-top:6px">Total assets = deposits − withdrawals ± adjustments + realized P&amp;L of closed positions. “Reconcile” sets the figure shown by the exchange; the difference is booked as an adjustment.</div></div></div>
+
+<script>
+const $=id=>document.getElementById(id),API=location.protocol==='file:'?'http://127.0.0.1:5000':'';
+const EMO=['Calm','Confident','Excited','FOMO','Fear','Greed','Revenge','Hesitant','Bored','Anxious'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n2=(v,d=2)=>v==null||isNaN(v)?'—':(+v).toFixed(d),cl=v=>v>0?'up':v<0?'dn':'',usd=v=>(v<0?'−$':'$')+Math.abs(+v||0).toFixed(2);
+const dt=t=>t?new Date(t).toLocaleString([],{year:'2-digit',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+const dur=s=>{if(s==null)return'—';const m=Math.round(s/60),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return(d?d+'d ':'')+(h?h+'h ':'')+(m%60)+'m'};
+const day0=v=>v?new Date(v+'T00:00:00').getTime():null,day1=v=>v?new Date(v+'T23:59:59.999').getTime():null;
+let ALL=[],ACCS=[],LED=[],SEL=null,TAB='pos';
+async function J(p,m,b){const r=await fetch(API+p,{method:m||'GET',headers:{'content-type':'application/json'},body:b?JSON.stringify(b):undefined});
+ if(!r.ok){let e;try{e=(await r.json()).error}catch(_){}throw new Error(e||('HTTP '+r.status))}return r.json()}
+const acn=id=>(ACCS.find(a=>a.id===id)||{}).name||'?';
+const opts=(el,list,fmt)=>{const v=el.value;el.innerHTML=el.options[0].outerHTML+list.map(x=>`<option value="${esc(fmt?x[0]:x)}">${esc(fmt?x[1]:x)}`).join('');el.value=v};
+const fill=(el,v)=>{el.innerHTML=EMO.map(o=>`<option${o===v?' selected':''}>${o}`).join('')};
+async function load(){try{[ALL,ACCS,LED]=await Promise.all([J('/api/journal/positions'),J('/api/journal/accounts'),J('/api/journal/ledger')])}catch(e){$('cnt').textContent='Journal server offline: '+e.message;return}
+ const ao=ACCS.map(a=>[a.id,a.name+(a.exchange?' · '+a.exchange:'')+(a.type==='demo'?' (demo)':a.type==='forward'?' (forward test)':'')]);
+ opts($('fa'),ao,1);opts($('la'),ao,1);$('na').innerHTML=ao.map(a=>`<option value="${a[0]}">${esc(a[1])}`).join('');
+ opts($('fy'),[...new Set(ALL.map(p=>p.symbol))].sort());opts($('fe'),[...new Set(ALL.map(p=>p.emotion_entry).filter(Boolean))].sort());renderAll()}
+const renderAll=()=>{renderPos();renderLed();renderAcc()};
+/* ---------------- positions ---------------- */
+const pFilt=()=>{const f0=day0($('ff').value),f1=day1($('ft').value),q=$('fq').value.trim().toLowerCase();
+ return ALL.filter(p=>{const t=p.entry_time||p.placed_time;return(!$('fs').value||p.status===$('fs').value)&&(!$('fm').value?p.mode!=='forward':p.mode===$('fm').value)&&(!$('fa').value||p.account_id==$('fa').value)&&(!$('fy').value||p.symbol===$('fy').value)&&(!$('fe').value||p.emotion_entry===$('fe').value)&&(!$('fd').value||p.side===$('fd').value)&&(f0==null||t>=f0)&&(f1==null||t<=f1)&&(!q||((p.tags||'')+' '+(p.note_entry||'')+' '+(p.note_exit||'')).toLowerCase().includes(q))})};
+function grp(list,key){const m={};list.forEach(p=>{const k=p[key]||'—';(m[k]=m[k]||[]).push(p)});return Object.entries(m).map(([k,a])=>({k,n:a.length,w:a.filter(p=>p.pnl_pct>0).length,r:a.reduce((s,p)=>s+(p.r_multiple||0),0)}))}
+const curve=(el,pts)=>{if(pts.length<2){el.innerHTML='';return}const mn=Math.min(...pts),mx=Math.max(...pts),r=mx-mn||1,y=v=>140-(v-mn)/r*130,x=i=>i/(pts.length-1)*600;el.innerHTML=`<polyline fill=none stroke="var(--ac)" stroke-width=2 vector-effect="non-scaling-stroke" points="${pts.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`};
+function renderPos(){const L=pFilt(),C=L.filter(p=>['target','stopped','closed'].includes(p.status)),W=C.filter(p=>p.pnl_pct>0),Ls=C.filter(p=>p.pnl_pct<=0),sr=C.reduce((s,p)=>s+(p.r_multiple||0),0);
+ const gp=W.reduce((s,p)=>s+p.pnl_pct,0),gl=-Ls.reduce((s,p)=>s+p.pnl_pct,0),pnl=C.reduce((s,p)=>s+(p.pnl_abs||0),0),sel=ACCS.filter(a=>$('fa').value?a.id==$('fa').value:$('fm').value?a.type===$('fm').value:a.type!=='forward');
+ $('cnt').textContent=L.length+' positions';
+ $('cards').innerHTML=[['Equity (selected)',usd(sel.reduce((s,a)=>s+a.total_assets,0))],['P&L $ (filtered)',usd(pnl)],['Open risk',usd(sel.reduce((s,a)=>s+a.open_risk,0))],['Closed',C.length],['Open',L.filter(p=>p.status==='open').length],['Pending',L.filter(p=>p.status==='pending').length],
+  ['Avg risk %',n2(C.reduce((s,p)=>s+(p.risk_pct||0),0)/(C.filter(p=>p.risk_pct).length||1))],['Win rate',C.length?n2(W.length/C.length*100,1)+'%':'—'],['Total R',n2(sr)],['Avg R',C.length?n2(sr/C.length):'—'],['Profit factor',gl?n2(gp/gl):(gp?'∞':'—')],
+  ['Avg win %',W.length?n2(gp/W.length):'—'],['Avg loss %',Ls.length?n2(-gl/Ls.length):'—'],['Avg MFE %',n2(C.reduce((s,p)=>s+(p.mfe_pct||0),0)/(C.length||1))],['Avg MAE %',n2(C.reduce((s,p)=>s+(p.mae_pct||0),0)/(C.length||1))]].map(([a,b])=>`<div class=card><span class=mu>${a}</span><b>${b}</b></div>`).join('');
+ const srt=C.slice().sort((a,b)=>a.exit_time-b.exit_time);let c=0,e=0;curve($('eq'),srt.map(p=>c+=(p.r_multiple||0)));
+ const ids=new Set(sel.map(a=>a.id));curve($('eq2'),LED.filter(x=>ids.has(x.account_id)).map(x=>e+=x.amount));
+ const gt=a=>'<tr><th class=l>'+a+'<th>Trades<th>Win %<th>Total R<th>Avg R</tr>',rowsG=g=>g.sort((a,b)=>b.n-a.n).map(x=>`<tr><td class=l>${esc(x.k)}<td>${x.n}<td>${n2(x.w/x.n*100,0)}%<td class=${cl(x.r)}>${n2(x.r)}<td class=${cl(x.r)}>${n2(x.r/x.n)}</tr>`).join('');
+ $('te').innerHTML=gt('Emotion')+rowsG(grp(C,'emotion_entry'));$('ts').innerHTML=gt('Symbol')+rowsG(grp(C,'symbol'));
+ $('tb').tBodies[0].innerHTML=L.map(p=>`<tr class="r${SEL===p.id?' sel':''}" data-id=${p.id}><td class=l>${dt(p.entry_time||p.placed_time)}<td class=l>${p.mode==='demo'?'<span class=pill>DEMO</span>':p.mode==='forward'?'<span class=pill>FWD '+esc(p.fwd_strategy||'')+'</span>':'real'}<td class=l>${esc(acn(p.account_id))}<td class=l>${esc(p.symbol)}<td class="l ${p.side==='long'?'up':'dn'}">${p.side}<td>${esc(p.order_type||'')}<td>${n2(p.entry,4)}<td>${n2(p.stop,4)}<td>${n2(p.target,4)}<td>${n2(p.exit,4)}<td>${p.status}<td class=${cl(p.pnl_pct)}>${n2(p.pnl_pct)}<td class=${cl(p.pnl_abs)}>${n2(p.pnl_abs)}<td class=${cl(p.r_multiple)}>${n2(p.r_multiple)}<td>${n2(p.risk_pct)}<td>${n2(p.mfe_pct)}<td>${n2(p.mae_pct)}<td>${p.bars??'—'}<td>${dur(p.duration_s)}<td class=l>${esc(p.emotion_entry)}<td class="l mu">${esc((p.note_entry||'').slice(0,40))}</tr>`).join('')}
+async function open_(id){SEL=id;const p=ALL.find(q=>q.id===id);$('hint').style.display='none';$('det').style.display='block';
+ $('dh').innerHTML=`#${p.id} ${esc(p.symbol)}${p.mode==='demo'?' <span class=pill>DEMO</span>':p.mode==='forward'?' <span class=pill>FWD '+esc(p.fwd_strategy||'')+'</span>':''} <span class=${p.side==='long'?'up':'dn'}>${p.side}</span> · ${p.status} · ${n2(p.pnl_pct)}% · ${n2(p.r_multiple)}R`;
+ fill($('ee'),p.emotion_entry);fill($('xe'),p.emotion_exit);$('en').value=p.note_entry||'';$('xn').value=p.note_exit||'';$('tg').value=p.tags||'';$('cc').href=API+`/api/journal/positions/${id}/candles.csv`;
+ renderPos();const k=await J(`/api/journal/positions/${id}/candles`);chart(p,k);CK=k.length;if($('alld').style.display!=='none')allData(p)}
+function chart(p,k){const c=$('cv'),x=c.getContext('2d'),W=c.width,H=c.height,cs=getComputedStyle(document.documentElement);x.clearRect(0,0,W,H);
+ if(!k.length){x.fillStyle=cs.getPropertyValue('--mu');x.fillText('No candles recorded yet (recorded when the position closes)',10,20);return}
+ const lv=[p.entry,p.stop,p.target],hi=Math.max(...k.map(q=>q.h),...lv)*1.001,lo=Math.min(...k.map(q=>q.l),...lv)*.999,Y=v=>10+(hi-v)/(hi-lo)*(H-20),bw=(W-60)/k.length;
+ k.forEach((q,i)=>{const col=cs.getPropertyValue(q.c>=q.o?'--up':'--dn'),cx=i*bw+bw/2;x.strokeStyle=x.fillStyle=col;x.beginPath();x.moveTo(cx,Y(q.h));x.lineTo(cx,Y(q.l));x.stroke();x.fillRect(cx-Math.max(.5,bw*.35),Math.min(Y(q.o),Y(q.c)),Math.max(1,bw*.7),Math.max(1,Math.abs(Y(q.o)-Y(q.c))))});
+ [[p.entry,'#64748b','E'],[p.stop,cs.getPropertyValue('--dn'),'SL'],[p.target,cs.getPropertyValue('--up'),'TP']].forEach(([v,col,t])=>{x.strokeStyle=x.fillStyle=col;x.setLineDash([5,4]);x.beginPath();x.moveTo(0,Y(v));x.lineTo(W-40,Y(v));x.stroke();x.setLineDash([]);x.fillText(t,W-36,Y(v)+3)})}
+/* ---------------- ledger ---------------- */
+const lFilt=()=>{const f0=day0($('lf').value),f1=day1($('ltt').value);return LED.filter(e=>(!$('la').value?(ACCS.find(a=>a.id==e.account_id)||{}).type!=='forward':e.account_id==$('la').value)&&(!$('lt').value||e.type===$('lt').value)&&(f0==null||e.ts>=f0)&&(f1==null||e.ts<=f1))};
+function renderLed(){const L=lFilt(),sum=t=>L.filter(e=>e.type===t).reduce((s,e)=>s+e.amount,0);
+ $('lcards').innerHTML=[['Deposits',usd(sum('deposit'))],['Withdrawals',usd(sum('withdrawal'))],['Adjustments',usd(sum('adjustment'))],['Trade P&L',usd(sum('trade'))],['Net',usd(L.reduce((s,e)=>s+e.amount,0))]].map(([a,b])=>`<div class=card><span class=mu>${a}</span><b>${b}</b></div>`).join('');
+ $('tl').tBodies[0].innerHTML=L.slice().reverse().map(e=>`<tr><td class=l>${dt(e.ts)}<td class=l>${esc(e.account)}<td class=l>${e.type}<td class=${cl(e.amount)}>${usd(e.amount)}<td>${usd(e.balance)}<td class="l mu">${esc(e.note)}<td>${e.kind==='tx'?`<button data-del="${e.ref_id}">✕</button>`:''}</tr>`).join('')||'<tr><td class=mu colspan=7>No entries</td></tr>'}
+/* ---------------- accounts ---------------- */
+function renderAcc(){$('aj').href=API+'/api/journal/accounts?format=simple';
+ const by={};ACCS.filter(a=>a.type==='real').forEach(a=>{const k=a.exchange||'—';by[k]=by[k]||{n:0,t:0};by[k].n++;by[k].t+=a.total_assets});
+ $('ta').innerHTML='<tr><th class=l>Exchange<th>Accounts<th>Total assets</tr>'+(Object.entries(by).map(([k,v])=>`<tr><td class=l>${esc(k)}<td>${v.n}<td>${usd(v.t)}</tr>`).join('')||'<tr><td class=mu colspan=3>—</td></tr>')+`<tr><th class=l>All real accounts<th>${ACCS.filter(a=>a.type==='real').length}<th>${usd(ACCS.filter(a=>a.type==='real').reduce((s,a)=>s+a.total_assets,0))}</tr>`;
+ $('tc').tBodies[0].innerHTML=ACCS.map(a=>`<tr><td class=l>${esc(a.name)}<td class=l>${esc(a.email)}<td class=l>${esc(a.exchange)}<td class=l>${a.type==='demo'?'<span class=pill>DEMO</span>':a.type==='forward'?'<span class=pill>FWD</span>':'real'}<td>${usd(a.deposits)}<td>${usd(a.withdrawals)}<td class=${cl(a.realized)}>${usd(a.realized)}<td>${usd(a.open_risk)}<td><b>${usd(a.total_assets)}</b> <span class=mu>(${esc(a.total_assets_display)})</span><td><button data-act="edit" data-id="${a.id}">Edit</button> <button data-act="rec" data-id="${a.id}">Reconcile</button> <button data-act="del" data-id="${a.id}">✕</button></tr>`).join('')}
+/* ---------------- events ---------------- */
+const go=t=>{TAB=t;document.querySelectorAll('header button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));['pos','led','acc'].forEach(k=>$('t_'+k).classList.toggle('on',k===t))};
+document.querySelectorAll('header button[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+['fs','fm','fa','fy','fe','fd','ff','ft','fq'].forEach(i=>{$(i).onchange=renderPos;$(i).oninput=renderPos});
+['la','lt','lf','ltt'].forEach(i=>$(i).onchange=renderLed);
+$('fx').onclick=()=>{['fs','fm','fa','fy','fe','fd','ff','ft','fq'].forEach(i=>$(i).value='');renderPos()};$('lx').onclick=()=>{['la','lt','lf','ltt'].forEach(i=>$(i).value='');renderLed()};
+$('bx').onclick=()=>location.href=API+'/api/journal/export.csv';
+$('lcsv').onclick=()=>{const q=new URLSearchParams();if($('la').value)q.set('account_id',$('la').value);if($('lt').value)q.set('type',$('lt').value);if($('lf').value)q.set('from',day0($('lf').value));if($('ltt').value)q.set('to',day1($('ltt').value));location.href=API+'/api/journal/ledger.csv?'+q};
+/* ---------- what is recorded for a position (all stored fields) + coverage over many positions ---------- */
+let CK=0;const CLOSEDS=['target','stopped','closed'];
+/* [key, label, group, when it applies: all | fill (once it filled) | close (once closed) | demo | fwd | opt (optional), description] */
+const FIELDS=[
+ ['id','Position #','Identity','all','Unique id'],['mode','Mode','Identity','all','real, demo (DEMO chart) or forward (strategy forward test)'],['account_id','Account','Identity','all','Account the result belongs to (a forward test: the strategy wallet)'],
+ ['fwd_strategy','Forward-test strategy','Identity','fwd','Only forward tests (AASC, G-Me ...)'],['session','Demo session','Identity','demo','Only DEMO-chart positions store a session id - real trades never do'],['created','Record created','Identity','all','When the row was written'],
+ ['symbol','Symbol','Order','all',''],['side','Side','Order','all','long / short'],['tf','Chart timeframe','Order','all','Timeframe of the chart when the order was placed'],['order_type','Order type','Order','all','market / limit / stop'],
+ ['placed_time','Placed at','Order','all','When you placed the order'],['entry_time','Entered at','Order','fill','When it became open (limit / stop: when price reached it)'],['entry','Entry price','Order','all','Planned entry (market: the live price at the click)'],
+ ['stop','Stop-loss (current)','Order','all','Moves when you edit it'],['stop_initial','Stop-loss (first)','Order','all','R is always measured against the first stop'],['target','Furthest target','Order','all','Price of the last target'],['targets','Targets (scaled exits)','Order','opt','TP1.. : price, R, % of the position, hit time'],
+ ['size','Size (units)','Risk','all','Risk $ / distance to the stop'],['risk_pct','Risk % of equity','Risk','all',''],['risk_amount','Risk $','Risk','all',''],['equity_at_entry','Account equity at entry','Risk','all',''],
+ ['status','Status','Result','all','pending / open / target / stopped / closed / cancelled'],['exit_time','Exit time','Result','close',''],['exit','Exit price (average of all fills)','Result','close',''],['pnl_pct','P&L %','Result','close','Weighted over all exit fills'],['pnl_abs','P&L $','Result','close','Needs size'],['r_multiple','R multiple','Result','close','P&L % / initial risk %'],
+ ['part_pnl','Realised by partial exits $','Result','opt','Only when a target closed part of the position'],['exits','Exit fills','Result','opt','Every partial / final exit'],['mfe_pct','Best move in your favour % (MFE)','Result','close','Measured on the recorded candles'],['mae_pct','Worst move against you % (MAE)','Result','close',''],
+ ['bars','Candles in the trade','Result','close',''],['duration_s','Duration','Result','close',''],['candle_interval','Candle interval stored','Result','close',''],
+ ['emotion_entry','Emotion at entry','Notes','opt','You choose it in the order form'],['note_entry','Entry note','Notes','opt',''],['emotion_exit','Emotion at exit','Notes','opt','Edit the closed position'],['note_exit','Exit note / lessons','Notes','opt',''],['tags','Tags','Notes','opt','"signal" and "an:<analysis id>" are added by the chart']];
+const NEVER=[['Fees / commission','P&L is gross: price move x size'],['Leverage / margin','not stored'],['Real fill price and slippage','limit / stop orders use the planned price, market orders the live price at the click'],['Exchange order / trade id','positions are tracked by this app, not read from the exchange'],
+ ['Strategy / setup of a REAL trade','only forward tests have a strategy; chart signals carry the tag "signal"'],['Market session at entry (Asia / London / New York)','real trades do not store it (only the DEMO session id)'],['Link to the analysis','only inside the tags as "an:<id>"'],['Chart screenshot','only the candles of the trade are kept'],['Reason for a manual close','write it in the exit note']];
+const isEmpty=v=>v==null||v===''||(Array.isArray(v)&&!v.length);
+function applies(f,p){const w=f[3];return w==='fill'?!['pending','cancelled'].includes(p.status):w==='close'?CLOSEDS.includes(p.status):w==='demo'?p.mode==='demo':w==='fwd'?p.mode==='forward':true}
+function fstate(f,p){if(!isEmpty(p[f[0]]))return 'ok';const w=f[3];if(w==='opt')return 'opt';if(w==='demo'||w==='fwd')return applies(f,p)?'miss':'na';return applies(f,p)?'miss':'later'}
+const STX={ok:['✓ recorded','up'],miss:['⚠ NOT recorded','dn'],later:['⏳ filled later','mu'],opt:['– empty (optional)','mu'],na:['n/a for this mode','mu']};
+function fmtV(k,v){if(isEmpty(v))return '<span class=mu>—</span>';
+ if(['placed_time','entry_time','exit_time','created'].includes(k))return esc(dt(v));
+ if(k==='duration_s'){const s=+v,h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+' h '+m+' min':Math.max(1,m)+' min'}
+ if(['pnl_pct','mfe_pct','mae_pct','risk_pct'].includes(k))return n2(v)+'%';if(k==='r_multiple')return n2(v)+'R';if(['pnl_abs','part_pnl','risk_amount','equity_at_entry'].includes(k))return '$'+n2(v);
+ if(k==='targets')return v.map((g,i)=>`TP${i+1} ${g.price} · ${g.r!=null?g.r+'R · ':''}${g.pct}%${g.hit_t!=null?' ✓ hit '+esc(dt(g.hit_t)):''}`).join('<br>');
+ if(k==='exits')return v.map(e=>`${e.kind}${e.n?' TP'+e.n:''} ${e.pct}% @ ${e.price}${e.pnl_abs!=null?' ('+(e.pnl_abs>=0?'+':'')+'$'+n2(e.pnl_abs)+')':''} · ${esc(dt(e.t))}${e.part?'':' (final)'}`).join('<br>');
+ return esc(typeof v==='object'?JSON.stringify(v):v)}
+function allDataHtml(p,ck){const known=new Set(FIELDS.map(f=>f[0])),cnt={ok:0,miss:0,later:0,opt:0,na:0};let last='',rows='';
+ FIELDS.forEach(f=>{const st=fstate(f,p);cnt[st]++;if(f[2]!==last){last=f[2];rows+=`<tr class=grp><td colspan=3>${esc(last)}</td></tr>`}
+  rows+=`<tr title="${esc(f[4])}"><td>${esc(f[1])}</td><td>${fmtV(f[0],p[f[0]])}</td><td class=${STX[st][1]}>${STX[st][0]}</td></tr>`});
+ const extra=Object.keys(p).filter(k=>!known.has(k));if(extra.length)rows+='<tr class=grp><td colspan=3>Other fields</td></tr>'+extra.map(k=>`<tr><td>${esc(k)}</td><td>${fmtV(k,p[k])}</td><td class=mu>—</td></tr>`).join('');
+ return `<div class=mu style="margin-bottom:4px"><b class=up>${cnt.ok}</b> recorded · <b class=dn>${cnt.miss}</b> missing · ${cnt.later} filled later · ${cnt.opt} optional empty · ${cnt.na} n/a · candles stored: <b>${ck}</b></div><table class=dtb>${rows}</table>
+ <div class=mu style="margin:8px 0 2px"><b>Never collected by the system</b></div><table class=dtb>${NEVER.map(n=>`<tr><td>${esc(n[0])}</td><td class=mu colspan=2>${esc(n[1])}</td></tr>`).join('')}</table>`}
+function allData(p){$('alld').innerHTML=p?allDataHtml(p,CK):''}
+function coverageHtml(L){if(!L.length)return '<div class=mu>No positions in the current filter.</div>';let last='',rows='';
+ FIELDS.forEach(f=>{const ap=L.filter(p=>applies(f,p)),ok=ap.filter(p=>!isEmpty(p[f[0]])).length,pc=ap.length?Math.round(100*ok/ap.length):null,exp=f[3]!=='opt';
+  if(f[2]!==last){last=f[2];rows+=`<tr class=grp><td colspan=4>${esc(last)}</td></tr>`}
+  rows+=`<tr><td>${esc(f[1])}</td><td class=mu>${{all:'every position',fill:'once filled',close:'once closed',demo:'DEMO only',fwd:'forward tests only',opt:'optional'}[f[3]]}</td><td class=${exp&&pc!=null&&pc<100?'dn':''}>${ap.length?ok+' / '+ap.length:'—'}</td><td>${pc==null?'':`<span class=bar2 style="width:${pc*0.8}px"></span> ${pc}%`}</td></tr>`});
+ return `<b>Which information is recorded</b> <span class=mu>(${L.length} positions of the current filter - red = expected but missing)</span><table class=dtb><tr><th>Field<th>Expected<th>Recorded<th></tr>${rows}</table>
+ <div class=mu style="margin:8px 0 2px"><b>Never collected by the system</b></div><table class=dtb>${NEVER.map(n=>`<tr><td>${esc(n[0])}</td><td class=mu colspan=3>${esc(n[1])}</td></tr>`).join('')}</table>`}
+$('ad').onclick=()=>{const d=$('alld');d.style.display=d.style.display==='none'?'block':'none';if(d.style.display==='block')allData(ALL.find(q=>q.id===SEL))};
+$('bcov').onclick=()=>{const c=$('cov');c.style.display=c.style.display==='none'?'block':'none';if(c.style.display==='block')c.innerHTML=coverageHtml(pFilt())};
+$('tb').tBodies[0].onclick=e=>{const r=e.target.closest('tr.r');if(r)open_(+r.dataset.id)};
+$('sv').onclick=async()=>{await J('/api/journal/positions/'+SEL,'PATCH',{emotion_entry:$('ee').value,note_entry:$('en').value,emotion_exit:$('xe').value,note_exit:$('xn').value,tags:$('tg').value});await load();open_(SEL)};
+$('dl').onclick=async()=>{if(!confirm('Delete this position and its candles?'))return;await J('/api/journal/positions/'+SEL,'DELETE');SEL=null;$('det').style.display='none';$('hint').style.display='block';load()};
+$('nb').onclick=async()=>{const amt=+$('nm').value;if(!(amt>0)){alert('Enter an amount above 0');return}
+ try{await J('/api/journal/transactions','POST',{account_id:+$('na').value,type:$('ny').value,amount:amt,ts:$('nd').value?new Date($('nd').value).getTime():undefined,note:$('nn').value});$('nm').value='';$('nn').value='';await load()}catch(e){alert(e.message)}};
+$('tl').tBodies[0].onclick=async e=>{const b=e.target.closest('[data-del]');if(b&&confirm('Delete this transaction?')){await J('/api/journal/transactions/'+b.dataset.del,'DELETE');load()}};
+$('ab').onclick=async()=>{if(!$('an').value.trim()){alert('Name is required');return}
+ try{await J('/api/journal/accounts','POST',{name:$('an').value,email:$('ae').value,exchange:$('ax').value,type:$('at').value,initial_deposit:+$('ad').value||0});['an','ae','ax','ad'].forEach(i=>$(i).value='');await load()}catch(e){alert(e.message)}};
+$('tc').tBodies[0].onclick=async e=>{const b=e.target.closest('[data-act]');if(!b)return;const id=+b.dataset.id,a=ACCS.find(x=>x.id===id);
+ try{if(b.dataset.act==='edit'){const name=prompt('Name',a.name);if(name===null)return;const email=prompt('E-mail',a.email);if(email===null)return;const ex=prompt('Exchange',a.exchange);if(ex===null)return;await J('/api/journal/accounts/'+id,'PATCH',{name,email,exchange:ex})}
+  else if(b.dataset.act==='rec'){const v=prompt('Actual total assets shown by the exchange ($)',a.total_assets.toFixed(2));if(v===null||isNaN(+v))return;await J(`/api/journal/accounts/${id}/reconcile`,'POST',{actual:+v})}
+  else if(b.dataset.act==='del'){if(!confirm('Delete account "'+a.name+'" and its transactions?'))return;await J('/api/journal/accounts/'+id,'DELETE')}
+  await load()}catch(er){alert(er.message)}};
+load();
+</script></body></html>

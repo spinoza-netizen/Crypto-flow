@@ -1,0 +1,27 @@
+{
+  "_help": "id = unique key. source = binance | yahoo | csv. symbol = exchange symbol (binance/yahoo). base = base candle in minutes (binance 1, yahoo 5). For csv add \"file\": \"bt_data/AAPL_5m.csv\" and set base to the file's interval. enabled=false hides an asset. group is only a label used for random picking (crypto / stock / commodity ...).",
+  "assets": [
+    {"id": "BTCUSDT",  "name": "Bitcoin",   "group": "crypto", "source": "binance", "symbol": "BTCUSDT",  "base": 1, "decimals": 2},
+    {"id": "ETHUSDT",  "name": "Ethereum",  "group": "crypto", "source": "binance", "symbol": "ETHUSDT",  "base": 1, "decimals": 2},
+    {"id": "BNBUSDT",  "name": "BNB",       "group": "crypto", "source": "binance", "symbol": "BNBUSDT",  "base": 1, "decimals": 2},
+    {"id": "SOLUSDT",  "name": "Solana",    "group": "crypto", "source": "binance", "symbol": "SOLUSDT",  "base": 1, "decimals": 3},
+    {"id": "XRPUSDT",  "name": "XRP",       "group": "crypto", "source": "binance", "symbol": "XRPUSDT",  "base": 1, "decimals": 4},
+    {"id": "ADAUSDT",  "name": "Cardano",   "group": "crypto", "source": "binance", "symbol": "ADAUSDT",  "base": 1, "decimals": 4},
+    {"id": "DOGEUSDT", "name": "Dogecoin",  "group": "crypto", "source": "binance", "symbol": "DOGEUSDT", "base": 1, "decimals": 5},
+    {"id": "LINKUSDT", "name": "Chainlink", "group": "crypto", "source": "binance", "symbol": "LINKUSDT", "base": 1, "decimals": 3},
+    {"id": "LTCUSDT",  "name": "Litecoin",  "group": "crypto", "source": "binance", "symbol": "LTCUSDT",  "base": 1, "decimals": 2},
+    {"id": "AVAXUSDT", "name": "Avalanche", "group": "crypto", "source": "binance", "symbol": "AVAXUSDT", "base": 1, "decimals": 3},
+
+    {"id": "XAU_PAXG", "name": "Gold (PAXG, tracks XAU)", "group": "commodity", "source": "binance", "symbol": "PAXGUSDT", "base": 1, "decimals": 2},
+
+    {"id": "AAPL",  "name": "Apple",     "group": "stock", "source": "yahoo", "symbol": "AAPL",  "base": 5, "decimals": 2},
+    {"id": "MSFT",  "name": "Microsoft", "group": "stock", "source": "yahoo", "symbol": "MSFT",  "base": 5, "decimals": 2},
+    {"id": "NVDA",  "name": "Nvidia",    "group": "stock", "source": "yahoo", "symbol": "NVDA",  "base": 5, "decimals": 2},
+    {"id": "AMZN",  "name": "Amazon",    "group": "stock", "source": "yahoo", "symbol": "AMZN",  "base": 5, "decimals": 2},
+    {"id": "GOOGL", "name": "Alphabet",  "group": "stock", "source": "yahoo", "symbol": "GOOGL", "base": 5, "decimals": 2},
+    {"id": "META",  "name": "Meta",      "group": "stock", "source": "yahoo", "symbol": "META",  "base": 5, "decimals": 2},
+    {"id": "TSLA",  "name": "Tesla",     "group": "stock", "source": "yahoo", "symbol": "TSLA",  "base": 5, "decimals": 2},
+
+    {"id": "GOLD_FUT", "name": "Gold futures (Yahoo)", "group": "commodity", "source": "yahoo", "symbol": "GC=F", "base": 5, "decimals": 2, "enabled": false}
+  ]
+}

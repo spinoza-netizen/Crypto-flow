@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strategies</title>
+<style>
+  :root { color-scheme: light dark; --line: rgba(128,128,128,.35); --good: #1a9d5a; --bad: #d64545; --muted: #888; --acc: #2962ff; --card: rgba(128,128,128,.07); }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Arial, sans-serif; margin: 0; font-size: 14px; }
+  header { display: flex; gap: 16px; align-items: baseline; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 1.15rem; margin: 0; }
+  header a { color: var(--acc); text-decoration: none; font-size: 13px; }
+  .layout { display: grid; grid-template-columns: 290px 1fr; min-height: calc(100vh - 45px); }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+  nav { border-right: 1px solid var(--line); padding: 10px 8px; }
+  main { padding: 14px 18px; min-width: 0; }
+  .node { padding: 4px 6px; border-radius: 5px; cursor: pointer; display: flex; gap: 6px; align-items: center; user-select: none; }
+  .node:hover { background: var(--card); }
+  .node.sel { background: rgba(41,98,255,.16); font-weight: 600; }
+  .kids { margin-left: 16px; border-left: 1px dashed var(--line); padding-left: 6px; }
+  .tw { width: 12px; color: var(--muted); font-size: 11px; }
+  .tag { font-size: 10px; padding: 1px 6px; border-radius: 9px; border: 1px solid var(--line); color: var(--muted); }
+  .tag.act { color: var(--good); border-color: var(--good); }
+  h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  h3 { font-size: .95rem; margin: 18px 0 6px; }
+  .crumb { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .mu { color: var(--muted); }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin: 8px 0; }
+  .box.err { border-color: var(--bad); color: var(--bad); }
+  .cards { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; min-width: 100px; }
+  .card b { display: block; font-size: 1.1rem; }
+  .card span { font-size: 11px; color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  th:first-child, td:first-child { text-align: left; }
+  .wrap { overflow-x: auto; }
+  .feat td { white-space: normal; text-align: left; vertical-align: top; }
+  .feat td:first-child { color: var(--muted); width: 140px; white-space: nowrap; }
+  .pos { color: var(--good); } .neg { color: var(--bad); }
+  .bull { color: var(--good); font-weight: 600; } .bear { color: var(--bad); font-weight: 600; }
+  button { cursor: pointer; padding: 5px 12px; border-radius: 5px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; }
+  button.pri { background: var(--acc); border-color: var(--acc); color: #fff; }
+  button.dng { color: var(--bad); }
+  input[type=number], input[type=text], select { padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: inherit; font: inherit; }
+  input[type=number] { width: 78px; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 8px 0; }
+  .row label { white-space: nowrap; }
+  .shapes { display: flex; flex-wrap: wrap; gap: 18px; }
+  .shape { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; min-width: 330px; flex: 1; }
+  .shape table td, .shape table th { text-align: left; padding: 3px 6px; }
+  .prev { display: flex; gap: 14px; align-items: center; }
+  .chip { display: inline-block; border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; margin: 2px; font-size: 12px; }
+  .msg { min-height: 20px; margin: 6px 0; }
+  .msg.ok { color: var(--good); } .msg.bad { color: var(--bad); }
+  .res-target { color: var(--good); } .res-stop { color: var(--bad); } .res-open { color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px 18px; margin: 6px 0; }
+  .fld { display: flex; flex-direction: column; gap: 2px; } .fld span { font-size: 12px; } .fld input[type=number], .fld select { width: 100%; } .fld small { font-size: 11px; }
+  .st-potential { color: #d89b00; font-weight: 600; } .st-confirmed { color: var(--good); font-weight: 600; } .st-invalidated { color: var(--bad); } .st-lapsed { color: var(--muted); }
+  .box.warn { border-color: #d89b00; color: #d89b00; }
+  tr.dg { cursor: pointer; } tr.dg:hover { background: var(--card); } tr.dgx td { background: var(--card); }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 20; }
+  .dlg { background: Canvas; color: CanvasText; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; width: min(520px, 92vw); }
+  .dlg textarea { width: 100%; min-height: 110px; box-sizing: border-box; background: transparent; color: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 6px; font: inherit; }
+  .ib { padding: 1px 6px; } a.ib { text-decoration: none; }
+  td.act { white-space: nowrap; text-align: left; }
+  .edlayout { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 20px; align-items: start; }
+  @media (max-width: 1150px) { .edlayout { grid-template-columns: 1fr; } }
+  #edprev { position: sticky; top: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px 12px; max-height: calc(100vh - 20px); overflow: auto; }
+  #edprev h3 { margin: 10px 0 4px; }
+  .legend { font-size: 11px; color: var(--muted); margin: 2px 0; }
+  tr.rowsel td { background: rgba(250,204,21,.18); }
+  .vd-valid { color: var(--good); } .vd-invalid { color: var(--bad); } .vd-missed { color: #d89b00; } .vd-unsure { color: var(--muted); }
+  /* very dark black theme, thin white lines between cards */
+  html:root:root { --line: rgba(255,255,255,.5); --card: rgba(255,255,255,.04); --muted: #8b93a3; color-scheme: dark; }
+  html, body { background: #000; color: #e6e8ec; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Strategies</h1>
+  <a href="/">Chart</a><a href="/market">Market</a><a href="/journal">Journal</a><a href="/candle-shape">Candle shape</a>
+</header>
+<div class="layout">
+  <nav id="tree">Loading...</nav>
+  <main id="main"></main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const TFN = { 1: "1m", 3: "3m", 5: "5m", 15: "15m", 30: "30m", 60: "1h", 120: "2h", 240: "4h", 1440: "1d" };
+
+let TREE = [];
+let SEL = { strategy: null, setup: null, view: "root" };
+const OPEN = new Set(["root"]);
+let timer = null;
+let SETUP = null;
+
+async function api(url, opts) {
+  const o = opts ? { ...opts } : {};
+  if (o.body && typeof o.body !== "string") { o.body = JSON.stringify(o.body); o.headers = { "Content-Type": "application/json" }; }
+  const r = await fetch(url, o);
+  let d = null;
+  try { d = await r.json(); } catch (e) { /* not json */ }
+  if (!r.ok) throw new Error((d && d.error) || ("HTTP " + r.status));
+  return d;
+}
+const fdt = ms => ms ? new Date(ms).toLocaleString() : "-";
+const fts = s => s ? new Date(s * 1000).toLocaleTimeString() : "-";
+const fp = v => v == null ? "-" : Number(v).toPrecision(6);
+const f2 = v => v == null ? "-" : Number(v).toFixed(2);
+const fr = v => v == null ? '<span class="mu">-</span>' : `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : ""}">${v > 0 ? "+" : ""}${Number(v).toFixed(2)}R</span>`;
+const dirTag = d => `<span class="${d === "bullish" ? "bull" : "bear"}">${d === "bullish" ? "&#9650; Bull" : "&#9660; Bear"}</span>`;
+const statTag = s => `<span class="st-${s}">${esc(s)}</span>`;
+const resTag = r => `<span class="res-${r === "target" ? "target" : /stop/.test(r) ? "stop" : "open"}">${esc(String(r).replace("_", " "))}</span>`;
+
+/* ---------------------------------------------------------------- tree */
+function renderTree() {
+  const open = k => OPEN.has(k);
+  let h = `<div class="node ${SEL.view === "root" ? "sel" : ""}" data-go="root"><span class="tw">${open("root") ? "&#9662;" : "&#9656;"}</span><b>Strategies</b></div>`;
+  if (open("root")) {
+    h += '<div class="kids">';
+    h += `<div class="node ${SEL.view === "forward" && !SEL.strategy ? "sel" : ""}" data-go="forward"><span class="tw">&#9679;</span><b>Forward tests (all)</b></div>`;
+    TREE.forEach(st => {
+      const so = open("s:" + st.id);
+      h += `<div class="node ${SEL.view === "strategy" && SEL.strategy === st.id ? "sel" : ""}" data-go="strategy" data-s="${st.id}"><span class="tw">${so ? "&#9662;" : "&#9656;"}</span>${esc(st.name)} <span class="tag ${st.status === "active" ? "act" : ""}">${esc(st.status)}</span></div>`;
+      if (so) {
+        h += '<div class="kids">';
+        if (!st.setups.length && !st.forward) h += '<div class="mu" style="padding:3px 6px">(no setups yet)</div>';
+        if (st.forward) h += `<div class="node ${SEL.view === "forward" && SEL.strategy === st.id ? "sel" : ""}" data-go="forward" data-s="${st.id}">Forward test</div>`;
+        st.setups.forEach(su => {
+          const uo = open("u:" + su.id);
+          h += `<div class="node ${SEL.setup === su.id && SEL.view === "overview" ? "sel" : ""}" data-go="overview" data-s="${st.id}" data-u="${su.id}"><span class="tw">${uo ? "&#9662;" : "&#9656;"}</span>${esc(su.name)}</div>`;
+          if (uo) {
+            h += '<div class="kids">';
+            [["offline", "Offline test"], ["edit", "Edit"], ["backtest", "Backtest"], ["diagnose", "Diagnose"]].forEach(([v, label]) => {
+              h += `<div class="node ${SEL.setup === su.id && SEL.view === v ? "sel" : ""}" data-go="${v}" data-s="${st.id}" data-u="${su.id}">${label}</div>`;
+            });
+            h += "</div>";
+          }
+        });
+        h += "</div>";
+      }
+    });
+    h += "</div>";
+  }
+  $("tree").innerHTML = h;
+}
+function flip(key) { if (OPEN.has(key)) OPEN.delete(key); else OPEN.add(key); }
+$("tree").addEventListener("click", e => {
+  const n = e.target.closest(".node");
+  if (!n) return;
+  const view = n.dataset.go, s = n.dataset.s, u = n.dataset.u;
+  if (view === "root") { if (SEL.view === "root") flip("root"); return go({ strategy: null, setup: null, view: "root" }); }
+  if (view === "forward") { if (s) OPEN.add("s:" + s); return go({ strategy: s || null, setup: null, view }); }
+  if (view === "strategy") {
+    OPEN.add("root");
+    if (SEL.view === "strategy" && SEL.strategy === s) flip("s:" + s); else OPEN.add("s:" + s);
+    return go({ strategy: s, setup: null, view });
+  }
+  if (view === "overview") {
+    OPEN.add("s:" + s);
+    if (SEL.view === "overview" && SEL.setup === u) flip("u:" + u); else OPEN.add("u:" + u);
+    return go({ strategy: s, setup: u, view });
+  }
+  OPEN.add("s:" + s); OPEN.add("u:" + u);
+  go({ strategy: s, setup: u, view });
+});
+
+/* ---------------------------------------------------------- navigation */
+async function go(sel) {
+  SEL = sel;
+  clearInterval(timer);
+  renderTree();
+  try {
+    if (sel.view === "root") return viewRoot();
+    if (sel.view === "strategy") return viewStrategy();
+    if (sel.view === "forward") return viewForward();
+    SETUP = await api("/api/strategy/setup/" + sel.setup);
+    if (sel.view === "overview") return viewOverview();
+    if (sel.view === "edit") return viewEdit();
+    if (sel.view === "backtest") return viewBacktest();
+    if (sel.view === "offline") return viewOffline();
+    if (sel.view === "diagnose") return viewDiagnose();
+  } catch (e) { $("main").innerHTML = `<div class="box err">${esc(e.message)}</div>`; }
+}
+const crumb = () => {
+  const st = TREE.find(x => x.id === SEL.strategy), su = st && st.setups.find(x => x.id === SEL.setup);
+  const names = { offline: "Offline test", edit: "Edit", backtest: "Backtest", diagnose: "Diagnose", forward: "Forward test" };
+  return `<div class="crumb">Strategies${st ? " &rsaquo; " + esc(st.name) : ""}${su ? " &rsaquo; " + esc(su.name) : ""}${names[SEL.view] ? " &rsaquo; " + names[SEL.view] : ""}</div>`;
+};
+const actionButtons = () => `<div class="row"><button data-act="offline">Offline test</button><button data-act="edit">Edit</button><button data-act="backtest">Backtest</button><button data-act="diagnose">Diagnose</button></div>`;
+$("main").addEventListener("click", e => {
+  const b = e.target.closest("button[data-act]");
+  if (b) go({ strategy: SEL.strategy, setup: SEL.setup, view: b.dataset.act });
+  const s = e.target.closest("[data-open-setup]");
+  if (s) { OPEN.add("s:" + SEL.strategy); OPEN.add("u:" + s.dataset.openSetup); go({ strategy: SEL.strategy, setup: s.dataset.openSetup, view: "overview" }); }
+});
+
+/* ------------------------------------------------------------- root */
+function viewRoot() {
+  $("main").innerHTML = `<div class="crumb">Strategies</div><h2>Strategies</h2>
+    <p class="mu">Hierarchy: strategies &rsaquo; strategy &rsaquo; setups &rsaquo; offline test / edit / backtest / diagnose. Pick a node on the left.</p>
+    <div class="wrap"><table><thead><tr><th>Strategy</th><th>Status</th><th>Setups</th></tr></thead><tbody>` +
+    TREE.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.status)}</td><td>${s.setups.map(u => esc(u.name)).join(", ") || "-"}</td></tr>`).join("") + "</tbody></table></div>";
+}
+function viewStrategy() {
+  const st = TREE.find(x => x.id === SEL.strategy);
+  $("main").innerHTML = crumb() + `<h2>${esc(st.name)}</h2><p class="mu">${esc(st.description)}</p><h3>Setups</h3>` +
+    (st.setups.length ? st.setups.map(u => `<div class="box"><b>${esc(u.name)}</b> <button data-open-setup="${u.id}" style="float:right">Open</button></div>`).join("") : '<div class="box mu">No setups yet.</div>');
+}
+
+/* ------------------------------------------------------- forward tests */
+/* Positions opened on the chart with "Forward test of <strategy>" (journal mode='forward'). They never touch an account. */
+const TFMIN = { "1": 1, "5": 5, "15": 15, "60": 60, "240": 240, "D": 1440, "W": 10080, "M": 43200 };
+const TFLBL = { "1": "1m", "5": "5m", "15": "15m", "60": "1h", "240": "4h", "D": "1D", "W": "1W", "M": "1M" };
+const FWD_CLOSED = ["target", "stopped", "closed"];
+function fwdStats(rows) {
+  const cl = rows.filter(r => FWD_CLOSED.includes(r.status)), rs = cl.map(r => +r.r_multiple || 0);
+  const wins = rs.filter(v => v > 0).length, tot = rs.reduce((a, b) => a + b, 0);
+  return { trades: cl.length, open: rows.filter(r => r.status === "open" || r.status === "pending").length,
+           win: cl.length ? Math.round(1000 * wins / cl.length) / 10 : null, total: tot, avg: cl.length ? tot / cl.length : null };
+}
+async function viewForward() {
+  const sid = SEL.strategy, st = TREE.find(x => x.id === sid), nameOf = id => (TREE.find(x => x.id === id) || { name: id || "?" }).name;
+  $("main").innerHTML = crumb() + `<h2>Forward test${st ? " - " + esc(st.name) : "s - all strategies"}</h2><p class="mu">Loading...</p>`;
+  let rows, wallets = [];
+  try { wallets = (await api("/api/journal/accounts")).filter(a => a.type === "forward"); } catch (e) { /* shown below by the positions call */ }
+  try { rows = await api("/api/journal/positions?mode=forward" + (sid ? "&fwd_strategy=" + encodeURIComponent(sid) : "")); }
+  catch (e) { $("main").innerHTML = crumb() + `<div class="box err">Journal API: ${esc(e.message)}</div>`; return; }
+  rows = rows.filter(r => r.status !== "cancelled");
+  const s = fwdStats(rows);
+  const c = (v, l) => `<div class="card"><b>${v}</b><span>${l}</span></div>`;
+  let h = crumb() + `<h2>Forward test${st ? " - " + esc(st.name) : "s - all strategies"}</h2>
+    <p class="mu">Positions you opened on the chart with <b>Forward test of ...</b> selected. They do not change any account balance. R = result / initial risk.
+    Open the chart, pick Long / Short, choose the strategy in the order form.</p>
+    <div class="cards">${sid ? c("$" + f2((wallets.find(a => a.fwd_strategy === sid) || {}).total_assets), "wallet balance (start $5000)") : ""}${c(rows.length, "positions")}${c(s.trades, "closed")}${c(s.open, "open / pending")}${c(s.win == null ? "-" : s.win + "%", "win rate")}${c(f2(s.total) + "R", "total R")}${c(s.avg == null ? "-" : f2(s.avg) + "R", "avg R / trade")}</div>`;
+  if (!sid) {                                    // summary per strategy
+    const by = {};
+    rows.forEach(r => { (by[r.fwd_strategy || "?"] = by[r.fwd_strategy || "?"] || []).push(r); });
+    h += '<h3>By strategy</h3><div class="wrap"><table><thead><tr><th>Strategy</th><th>Wallet $</th><th>Positions</th><th>Closed</th><th>Open</th><th>Win rate</th><th>Total R</th><th>Avg R</th></tr></thead><tbody>' +
+      (Object.keys(by).map(k => { const z = fwdStats(by[k]), w = wallets.find(a => a.fwd_strategy === k);
+        return `<tr><td>${esc(nameOf(k))}</td><td>${w ? f2(w.total_assets) : "-"}</td><td>${by[k].length}</td><td>${z.trades}</td><td>${z.open}</td><td>${z.win == null ? "-" : z.win + "%"}</td><td>${fr(z.total)}</td><td>${z.avg == null ? "-" : fr(z.avg)}</td></tr>`; }).join("") ||
+        '<tr><td colspan="8" class="mu">No forward-test positions yet.</td></tr>') + "</tbody></table></div>";
+  }
+  h += '<h3>Positions</h3><div class="wrap"><table><thead><tr><th>#</th>' + (sid ? "" : "<th>Strategy</th>") +
+    "<th>Symbol</th><th>Side</th><th>TF</th><th>Entry time</th><th>Entry</th><th>Stop</th><th>Target</th><th>Status</th><th>Exit</th><th>%</th><th>R</th><th>Note</th><th></th></tr></thead><tbody>" +
+    (rows.map(r => {
+      const tf = TFMIN[r.tf], link = `/?sym=${encodeURIComponent(r.symbol)}${tf ? "&tf=" + tf : ""}&t=${r.entry_time || r.placed_time || ""}${r.exit_time ? "&te=" + r.exit_time : ""}`;
+      return `<tr><td>${r.id}</td>${sid ? "" : "<td>" + esc(nameOf(r.fwd_strategy)) + "</td>"}<td>${esc(r.symbol)}</td><td>${r.side === "long" ? '<span class="bull">&#9650; Long</span>' : '<span class="bear">&#9660; Short</span>'}</td>` +
+        `<td>${esc(TFLBL[r.tf] || r.tf || "")}</td><td>${fdt(r.entry_time || r.placed_time)}</td><td>${fp(r.entry)}</td><td>${fp(r.stop_initial || r.stop)}</td><td>${fp(r.target)}</td>` +
+        `<td>${r.status === "target" ? '<span class="res-target">target</span>' : r.status === "stopped" ? '<span class="res-stop">stopped</span>' : esc(r.status)}</td>` +
+        `<td>${r.exit == null ? "-" : fp(r.exit)}</td><td>${r.pnl_pct == null ? "-" : f2(r.pnl_pct) + "%"}</td><td>${FWD_CLOSED.includes(r.status) ? fr(+r.r_multiple || 0) : "-"}</td>` +
+        `<td>${esc((r.note_entry || "") + (r.note_exit ? " | " + r.note_exit : ""))}</td><td class="act"><a class="ib" href="${link}" target="_blank" title="Open on chart">chart</a> <button class="ib" data-fdel="${r.id}" title="Delete this forward test">&#10005;</button></td></tr>`;
+    }).join("") || `<tr><td colspan="${sid ? 14 : 15}" class="mu">No forward-test positions yet.</td></tr>`) + "</tbody></table></div>";
+  $("main").innerHTML = h;
+  $("main").querySelectorAll("[data-fdel]").forEach(b => b.onclick = async () => {
+    if (!confirm("Delete forward-test position #" + b.dataset.fdel + "?")) return;
+    try { await api("/api/journal/positions/" + b.dataset.fdel, { method: "DELETE" }); viewForward(); } catch (e) { alert(e.message); }
+  });
+}
+
+/* ---------------------------------------------------- AASC diagram */
+function aascSvg(dir, p) {
+  const k = p.geometry.dominant_body_ratio, f = p.sma.band_range_frac, bull = dir === "bullish";
+  const B = 10, dom = Math.max(k * B * 1.6, B * 2), minor = dom * 0.25, R = B + dom + minor;   // illustrative proportions
+  const unit = 120 / (R * (1 + 2 * f)), top = 12 + R * f * unit;
+  const yH = top, yBt = bull ? top + minor * unit : top + dom * unit, yBb = yBt + B * unit, yL = top + R * unit;
+  const col = bull ? "var(--good)" : "var(--bad)";
+  const bandTop = bull ? yL - R * f * unit * -1 : 0;
+  // band: bullish [L - fR, body_low] ; bearish [body_high, H + fR]
+  const b1 = bull ? yBb : yH - R * f * unit, b2 = bull ? yL + R * f * unit : yBt;
+  const smaY = bull ? (yBb + yL) / 2 : (yH + yBt) / 2;
+  return `<svg width="150" height="${Math.round(yL + R * f * unit + 14)}" viewBox="0 0 150 ${Math.round(yL + R * f * unit + 14)}">
+    <rect x="6" y="${b1}" width="138" height="${b2 - b1}" fill="rgba(41,98,255,.13)"/>
+    <line x1="6" x2="144" y1="${smaY}" y2="${smaY}" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <line x1="60" x2="60" y1="${yH}" y2="${yL}" stroke="${col}" stroke-width="2"/>
+    <rect x="48" y="${yBt}" width="24" height="${yBb - yBt}" fill="${col}"/>
+    <text x="80" y="${(bull ? (yBb + yL) / 2 : (yH + yBt) / 2) - 14}" font-size="10" fill="currentColor">dominant wick</text>
+    <text x="80" y="${smaY + 11}" font-size="10" fill="var(--acc)">SMA7 band</text></svg>`;
+}
+
+/* ---------------------------------------------------------- overview */
+function viewOverview() {
+  const p = SETUP.params;
+  $("main").innerHTML = crumb() + `<h2>${esc(SETUP.name)}</h2><p class="mu">${esc(SETUP.description)}</p>` + actionButtons() +
+    '<h3>Features</h3><div class="wrap"><table class="feat"><tbody>' + SETUP.features.map(f => `<tr><td>${esc(f[0])}</td><td>${esc(f[1])}</td></tr>`).join("") + "</tbody></table></div>" +
+    '<h3>Shape (illustration)</h3><div class="prev">' +
+    ["bullish", "bearish"].filter(d => p.directions[d]).map(d => `<div><div class="mu">${d === "bullish" ? "Bullish" : "Bearish"} &mdash; body colour does not matter</div>${aascSvg(d, p)}</div>`).join("") +
+    '</div><p class="mu">Proportions are illustrative; the shaded band is where SMA7 must lie. Use <b>Diagnose</b> to see why a real candle qualified or not.</p>';
+}
+
+/* ----------------------------------------------------------- offline */
+function chartAssets() {
+  try {
+    const wl = JSON.parse(localStorage.getItem("cl_wl") || "null");
+    const out = new Set();
+    ((wl && wl.lists) || []).forEach(l => { if (l.type === "manual") (l.items || []).forEach(x => { if (/^[A-Z0-9]{4,20}$/.test(x)) out.add(x); }); });
+    return [...out];
+  } catch (e) { return []; }
+}
+async function syncAssets() {
+  const symbols = chartAssets();
+  if (!symbols.length) return null;
+  return api("/api/strategy/assets", { method: "POST", body: { symbols } });
+}
+function statCards(s) {
+  const c = (v, l, t) => `<div class="card" ${t ? `title="${esc(t)}"` : ""}><b>${v}</b><span>${l}</span></div>`;
+  const ci = s.win_rate_ci95 ? `95% CI ${s.win_rate_ci95[0]}-${s.win_rate_ci95[1]}%` : "";
+  return '<div class="cards">' + c(s.signals, "signals") + c(s.trades, "closed trades") + c(s.open, "open / pending") + c(s.no_entry, "never filled") +
+    c(s.win_rate == null ? "-" : s.win_rate + "%", "win rate", ci) + c(s.avg_r == null ? "-" : s.avg_r + "R", "expectancy (net R/trade)") +
+    c(s.total_r + "R", "total net R") + c(s.profit_factor == null ? "-" : s.profit_factor, "profit factor") + c(s.payoff_ratio == null ? "-" : s.payoff_ratio, "payoff (avg win / avg loss)") +
+    c(s.success_score == null ? "-" : s.success_score, "success score", "win rate x reward-to-risk (your definition)") + c(s.max_drawdown_r + "R", "max drawdown") +
+    c(s.longest_losing_streak, "longest losing streak") + c(s.avg_hold_bars == null ? "-" : s.avg_hold_bars, "avg candles held") +
+    c(s.avg_mfe_r == null ? "-" : s.avg_mfe_r + "R", "avg MFE") + c(s.avg_mae_r == null ? "-" : s.avg_mae_r + "R", "avg MAE") + c(s.avg_fee_r == null ? "-" : s.avg_fee_r + "R", "avg fees") + "</div>" +
+    (s.trades && s.small_sample ? `<div class="box warn">Small sample (${s.trades} trades): do not rank parameters or variants by these numbers yet.${ci ? " " + ci + "." : ""}</div>` : (ci ? `<div class="mu">Win rate ${ci}</div>` : ""));
+}
+function breakdown(s) {
+  const rows = [];
+  Object.entries(s.by_variant || {}).forEach(([k, v]) => rows.push([k.replace("_", " "), v]));
+  Object.entries(s.by_direction || {}).forEach(([k, v]) => rows.push([k, v]));
+  Object.entries(s.by_tf || {}).forEach(([k, v]) => rows.push([TFN[k] || k, v]));
+  if (!rows.length) return "";
+  return '<h3>Breakdown</h3><div class="wrap"><table><thead><tr><th>Group</th><th>Signals</th><th>Trades</th><th>Win rate</th><th>Expectancy</th><th>Total R</th><th>Profit factor</th><th>Max DD</th></tr></thead><tbody>' +
+    rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v.signals}</td><td>${v.trades}</td><td>${v.win_rate == null ? "-" : v.win_rate + "%"}</td><td>${v.avg_r == null ? "-" : v.avg_r}</td><td>${v.total_r}</td><td>${v.profit_factor == null ? "-" : v.profit_factor}</td><td>${v.max_drawdown_r}</td></tr>`).join("") + "</tbody></table></div>";
+}
+let LASTROWS = [];
+const chartUrl = (symbol, tf, t, id, te) => `/?sym=${encodeURIComponent(symbol)}&tf=${tf}${t ? "&t=" + t : ""}${id ? "&sid=" + id : ""}${te ? "&te=" + te : ""}`;
+const BC = window.BroadcastChannel ? new BroadcastChannel("aasc") : null;     // chart <-> this page: selecting a trade in one selects it in the other
+if (BC) BC.onmessage = e => {
+  const m = e.data;
+  if (!m || m.from !== "chart") return;
+  document.querySelectorAll("tr.rowsel").forEach(r => r.classList.remove("rowsel"));
+  const tr = document.querySelector(`tr[data-key="${m.symbol}|${m.tf}|${m.t}"]`);
+  if (tr) { tr.classList.add("rowsel"); tr.scrollIntoView({ block: "nearest" }); }
+};
+const VD = { valid: "&#10003;", invalid: "&#10007;", unsure: "?", missed: "!" };
+const noteBtn = r => `<button class="ib" data-note="${LASTROWS.indexOf(r)}" title="${esc(r.note || "add a note / verdict")}">${r.note || r.verdict ? `<span class="vd-${r.verdict || "unsure"}">${r.verdict ? VD[r.verdict] : ""}</span>&#128221;` : "&#9998;"}</button>`;
+function sigTable(rows, withSym) {
+  LASTROWS = rows;
+  if (!rows.length) return '<div class="box mu">No detections yet.</div>';
+  return '<div class="wrap"><table><thead><tr><th>Candle time</th>' + (withSym ? "<th>Asset</th><th>TF</th>" : "") +
+    "<th>Direction</th><th>Variant</th><th>State</th><th>Trigger</th><th>Stop</th><th>Fill</th><th>Result</th><th>Net R</th><th>Candles</th><th>MFE R</th><th>MAE R</th><th>Chart / note</th></tr></thead><tbody>" +
+    rows.map(r => {
+      const hist = (r.details && r.details.history || []).map(h => h.status).join(" > ");
+      return `<tr data-key="${esc(r.symbol)}|${r.tf}|${r.t}" data-ix="${LASTROWS.indexOf(r)}" title="${esc(hist + (r.details && r.details.params_id ? " | rules " + r.details.params_id : ""))}"><td>${fdt(r.t)}</td>${withSym ? `<td>${esc(r.symbol)}</td><td>${TFN[r.tf] || r.tf}</td>` : ""}<td>${dirTag(r.direction)}</td><td>${esc(r.variant || "")}</td><td>${statTag(r.status || "confirmed")}</td><td>${fp(r.trigger)}</td><td>${fp(r.stop)}</td><td>${fp(r.fill)}</td><td>${r.status === "confirmed" ? resTag(r.result) : '<span class="mu">-</span>'}</td><td>${fr(r.r)}</td><td>${r.bars == null ? "-" : r.bars}</td><td>${r.mfe_r == null ? "-" : Number(r.mfe_r).toFixed(2)}</td><td>${r.mae_r == null ? "-" : Number(r.mae_r).toFixed(2)}</td><td class="act"><a class="ib" href="${chartUrl(r.symbol, r.tf, r.t, r.id, r.exit_t)}" target="_blank" title="Open this trade in the chart: entry, stop, targets, partial exits and the exit candle (downloads the history if it is old)">&#128200;</a> ${noteBtn(r)}</td></tr>`;
+    }).join("") + "</tbody></table></div>";
+}
+/* note / verdict dialog (notes are stored per candle, so they survive re-running a backtest) */
+function openNote(r, ix) {
+  const m = document.createElement("div");
+  m.className = "modal";
+  m.innerHTML = `<div class="dlg"><b>${esc(r.symbol)} ${TFN[r.tf] || r.tf} &middot; ${fdt(r.t)}</b>
+    <div class="mu" style="margin:4px 0">${dirTag(r.direction)} ${esc(r.variant || "")} &middot; <a href="${chartUrl(r.symbol, r.tf, r.t, r.id, r.exit_t)}" target="_blank">open in chart</a></div>
+    <label>Verdict <select id="nt_v"><option value="">none</option>${["valid", "invalid", "unsure", "missed"].map(o => `<option ${o === r.verdict ? "selected" : ""}>${o}</option>`).join("")}</select></label>
+    <span class="mu" style="font-size:12px"> valid = good AASC, invalid = wrongly detected, missed = should have been a signal</span>
+    <p style="margin:8px 0 4px">Note (goes into the AI analysis log):</p><textarea id="nt_n">${esc(r.note || "")}</textarea>
+    <div class="row"><button class="pri" id="nt_s">Save</button><button id="nt_c">Cancel</button><span class="msg" id="nt_m"></span></div></div>`;
+  document.body.appendChild(m);
+  const close = () => m.remove();
+  m.onclick = e => { if (e.target === m) close(); };
+  m.querySelector("#nt_c").onclick = close;
+  m.querySelector("#nt_s").onclick = async () => {
+    const c = r.details && r.details.candle;
+    try {
+      await api("/api/strategy/notes", { method: "POST", body: { setup_id: r.setup_id || SEL.setup, symbol: r.symbol, tf: r.tf, t: r.t, verdict: m.querySelector("#nt_v").value, note: m.querySelector("#nt_n").value, candle: c || null } });
+      r.verdict = m.querySelector("#nt_v").value || null; r.note = m.querySelector("#nt_n").value.trim() || null;
+      const btn = document.querySelector(`[data-note="${ix}"]`);
+      if (btn) btn.outerHTML = noteBtn(r).replace(`data-note="${LASTROWS.indexOf(r)}"`, `data-note="${ix}"`);
+      close();
+    } catch (e) { m.querySelector("#nt_m").className = "msg bad"; m.querySelector("#nt_m").textContent = e.message; }
+  };
+}
+$("main").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-key]");
+  if (tr && BC && !e.target.closest("a,button")) {                      // a row click selects the trade in an open chart
+    const r = LASTROWS[+tr.dataset.ix];
+    if (r) { document.querySelectorAll("tr.rowsel").forEach(x => x.classList.remove("rowsel")); tr.classList.add("rowsel"); BC.postMessage({ from: "strat", symbol: r.symbol, tf: r.tf, t: r.t, id: r.id, exit_t: r.exit_t }); }
+  }
+  const b = e.target.closest("[data-note]"); if (b && LASTROWS[+b.dataset.note]) openNote(LASTROWS[+b.dataset.note], +b.dataset.note); });
+/* analysis logs for AI chat */
+async function logsBox(el, setupId, mode) {
+  const d = await api("/api/strategy/logs");
+  const mine = d.logs.filter(l => l.name.startsWith(setupId + "_"));
+  el.innerHTML = `<div class="row"><button id="lg_make" class="pri">Create AI log now (latest 100 ${mode} signals)</button><span class="msg" id="lg_msg"></span></div>` +
+    (mine.length ? '<div class="wrap"><table><thead><tr><th>File</th><th>Size</th><th>Created</th></tr></thead><tbody>' + mine.map(l => `<tr><td><a href="/api/strategy/logs/${l.name}" download>${esc(l.name)}</a></td><td>${(l.size / 1024).toFixed(1)} KB</td><td>${new Date(l.mtime * 1000).toLocaleString()}</td></tr>`).join("") + "</tbody></table></div>" : '<div class="mu">No logs yet.</div>') +
+    `<div class="mu" style="margin-top:4px">Files are saved in <code>${esc(d.dir)}</code>. Paste one into an AI chat to discuss the false signals.</div>`;
+  el.querySelector("#lg_make").onclick = async () => {
+    try { const r = await api("/api/strategy/logs/make", { method: "POST", body: { setup_id: setupId, mode, limit: 100 } }); el.querySelector("#lg_msg").className = "msg ok"; el.querySelector("#lg_msg").textContent = "Created " + r.name; logsBox(el, setupId, mode); }
+    catch (e) { el.querySelector("#lg_msg").className = "msg bad"; el.querySelector("#lg_msg").textContent = e.message; }
+  };
+}
+async function viewOffline() {
+  const id = SEL.setup;
+  $("main").innerHTML = crumb() + `<h2>${esc(SETUP.name)} &mdash; offline test</h2>
+    <p class="mu">Forward test run by the bot. It marks <b>potential</b> setups on the forming candle (early warning, may lapse), <b>confirms</b> or <b>invalidates</b> them at the close, and simulates the trade of every confirmed signal (entry trigger, stop, +1R break-even, exit profile, fees, slippage). Hover a row to see its state history; &#128200; opens the candle in the chart, &#128221; adds a note or verdict.</p>
+    <div id="botbox" class="box">Loading...</div><div class="row" id="botbtn"></div><div class="msg" id="omsg"></div>
+    <h3>Results (confirmed signals)</h3><div id="ostats"></div><div id="ofun"></div><div id="obreak"></div><h3>Detections</h3><div id="otable"></div><h3>AI analysis logs</h3><p class="mu">A log is written automatically every N new confirmed signals (N is set in Edit, default 100). It holds the parameters, rules, statistics, every signal with its measurements and outcome, and your verdicts and notes.</p><div id="ologs"></div>`;
+  const refresh = async () => {
+    if (SEL.view !== "offline") return;
+    try {
+      const [b, s, g] = await Promise.all([api("/api/strategy/bot"), api("/api/strategy/stats?setup_id=" + id + "&mode=offline"), api("/api/strategy/signals?setup_id=" + id + "&mode=offline&status=all&limit=150")]);
+      $("botbox").className = "box" + (b.last_error ? " err" : "");
+      $("botbox").innerHTML = `<div>Bot: <b>${b.enabled ? "running" : "paused"}</b> &middot; last cycle ${fts(b.last_cycle_ts)} &middot; ${b.pairs} asset/timeframe pairs &middot; ${b.new_signals} new potential/confirmed since start &middot; forming candles re-checked every ${b.potential_poll_seconds}s</div>` +
+        `<div style="margin-top:4px">Assets: ${b.assets.map(a => `<span class="chip">${esc(a)}</span>`).join("")}</div>` +
+        (b.last_error ? `<div style="margin-top:4px">Last error (${fts(b.last_error_ts)}): ${esc(b.last_error)}</div>` : "");
+      $("botbtn").innerHTML = `<button id="b_tog" class="${b.enabled ? "" : "pri"}">${b.enabled ? "Pause bot" : "Start bot"}</button><button id="b_scan">Scan now</button><button id="b_sync">Sync assets from chart watchlists</button><button id="b_ref">Refresh</button><button id="b_clr" class="dng">Clear results</button>`;
+      $("b_tog").onclick = async () => { await api("/api/strategy/bot", { method: "POST", body: { enabled: !b.enabled } }); refresh(); };
+      $("b_scan").onclick = async () => { await api("/api/strategy/bot", { method: "POST", body: { scan_now: true } }); setTimeout(refresh, 2500); };
+      $("b_ref").onclick = refresh;
+      $("b_sync").onclick = async () => {
+        const r = await syncAssets();
+        $("omsg").className = "msg " + (r ? "ok" : "bad");
+        $("omsg").textContent = r ? "Synced " + r.symbols.length + " assets from the chart's manual watchlists." : "No manual watchlist assets found in this browser (open the chart and add assets first).";
+        refresh();
+      };
+      $("b_clr").onclick = async () => { if (confirm("Delete all offline-test detections of this setup?")) { await api("/api/strategy/signals?setup_id=" + id + "&mode=offline", { method: "DELETE" }); refresh(); } };
+      $("ostats").innerHTML = statCards(s);
+      const f = s.potential_funnel;
+      $("ofun").innerHTML = `<div class="box">Early-warning (potential) funnel: <b>${f.seen}</b> seen &rarr; <b>${f.confirmed}</b> confirmed, <b>${f.invalidated}</b> invalidated, ${f.still_open} still forming/lapsed${f.seen ? ` &middot; conversion ${(f.confirmed / Math.max(1, f.confirmed + f.invalidated) * 100).toFixed(0)}%` : ""}</div>`;
+      $("obreak").innerHTML = breakdown(s);
+      $("otable").innerHTML = sigTable(g.signals, true);
+    } catch (e) { $("botbox").className = "box err"; $("botbox").textContent = e.message; }
+  };
+  await syncAssets().catch(() => null);
+  refresh();
+  logsBox($("ologs"), id, "offline").catch(() => null);
+  timer = setInterval(refresh, 15000);
+}
+
+/* -------------------------------------------------------------- edit */
+const getPath = (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o);
+function setPath(o, p, v) { const ks = p.split("."); let a = o; ks.slice(0, -1).forEach(k => { a = a[k] = a[k] || {}; }); a[ks[ks.length - 1]] = v; }
+function field(p, path, label, type, lo, hi, step, hint) {
+  const v = getPath(p, path);
+  let inp;
+  if (type === "bool") inp = `<input type="checkbox" data-path="${path}" data-type="bool" ${v ? "checked" : ""}>`;
+  else if (type === "select") inp = `<select data-path="${path}" data-type="select">${lo.map(o => `<option ${o === v ? "selected" : ""}>${o}</option>`).join("")}</select>`;
+  else inp = `<input type="number" data-path="${path}" data-type="${type}" min="${lo}" max="${hi}" step="${step || "any"}" value="${v == null ? "" : v}" ${type === "opt" ? 'placeholder="off"' : ""}>`;
+  return `<label class="fld"><span>${label}</span>${inp}${hint ? `<small class="mu">${hint}</small>` : ""}</label>`;
+}
+/* ---- live visual preview (Edit page): every parameter redraws these pictures ---- */
+const nz = (v, d) => { v = +v; return isFinite(v) ? v : d; };
+function anatomySvg(p) {
+  const g = p.geometry, k = Math.max(0, nz(g.dominant_body_ratio, 1.5)), f = Math.max(0, nz(p.sma.band_range_frac, 0.1));
+  const mr = g.max_minor_wick_ratio, mb = g.min_body_to_range;
+  const dom = Math.max(k, 0.15), minor = mr != null && isFinite(+mr) ? Math.min(+mr * dom, dom * 0.95) : dom * 0.45, B = 1, R = B + dom + minor;
+  const unit = 138 / (R * (1 + f)), pad = 16, W = 205, cx = 70;
+  const one = d => {
+    const bull = d === "bullish", col = bull ? "var(--good)" : "var(--bad)";
+    const yH = bull ? pad : pad + f * R * unit;
+    const yBt = bull ? yH + minor * unit : yH + dom * unit, yBb = yBt + B * unit, yL = bull ? yBb + dom * unit : yBb + minor * unit;
+    const b1 = bull ? yBb : yH - f * R * unit, b2 = bull ? yL + f * R * unit : yBt, Hh = Math.round(Math.max(yL, b2) + 22);
+    const smaY = (b1 + b2) / 2, tip = bull ? yL : yH;
+    return `<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}"><text x="2" y="11" font-size="11" fill="currentColor" font-weight="600">${bull ? "Bullish" : "Bearish"}</text>
+      <rect x="4" y="${b1}" width="${W - 8}" height="${Math.max(0, b2 - b1)}" fill="rgba(41,98,255,.13)"/>
+      <line x1="4" x2="${W - 8}" y1="${smaY}" y2="${smaY}" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="5 3"/>
+      <text x="${W - 10}" y="${smaY - 3}" font-size="9" text-anchor="end" fill="var(--acc)">SMA7 ${bull ? "&#8599; rising" : "&#8600; falling"}</text>
+      <line x1="${cx}" x2="${cx}" y1="${yH}" y2="${yL}" stroke="${col}" stroke-width="2"/><rect x="${cx - 11}" y="${yBt}" width="22" height="${yBb - yBt}" fill="${col}"/>
+      <line x1="${cx + 18}" x2="${cx + 18}" y1="${bull ? yBb : yBt}" y2="${tip}" stroke="currentColor" stroke-width="1"/>
+      <line x1="${cx + 13}" x2="${cx + 23}" y1="${tip}" y2="${tip}" stroke="currentColor"/>
+      <text x="${cx + 27}" y="${(tip + (bull ? yBb : yBt)) / 2 + 3}" font-size="9" fill="currentColor">&ge; ${k.toFixed(2)} &times; body</text>
+      <text x="${cx + 27}" y="${bull ? yH + 9 : yL + 9}" font-size="9" fill="currentColor" opacity=".8">${mr != null && isFinite(+mr) ? "&le; " + (+mr).toFixed(2) + " &times; dominant" : "shorter than dominant"}</text>
+      <text x="4" y="${Hh - 4}" font-size="9" fill="currentColor" opacity=".75">band: ${bull ? "L &minus; " + f.toFixed(2) + "R &hellip; min(O,C)" : "max(O,C) &hellip; H + " + f.toFixed(2) + "R"}</text></svg>`;
+  };
+  const notes = [];
+  if (mb != null && isFinite(+mb)) { notes.push(`body &ge; ${(+mb).toFixed(2)} &times; range`); if (+mb > 1 / (1 + k) + 1e-9) notes.push(`<span class="neg">impossible together with the wick rule: with D &ge; ${k.toFixed(2)}&times;B the body is at most ${(100 / (1 + k)).toFixed(0)}% of the range</span>`); }
+  if (g.min_range_pct != null && isFinite(+g.min_range_pct)) notes.push(`range &ge; ${(+g.min_range_pct).toFixed(2)}% of price`);
+  if (nz(g.tick_eps, 0) > 0) notes.push(`inclusive comparisons tolerate ${g.tick_eps} price units`);
+  if (!p.sma.slope) notes.push('<span class="neg">SMA slope check is OFF</span>');
+  if (!p.sma.position) notes.push('<span class="neg">SMA band check is OFF</span>');
+  return '<div class="legend">Weakest candle that still qualifies (dominant wick exactly at the limit; body drawn as 1 unit).</div><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+    ["bullish", "bearish"].filter(d => p.directions[d]).map(one).join("") + "</div>" + (notes.length ? `<div class="legend">${notes.join(" &middot; ")}</div>` : "");
+}
+function tradeSvg(p) {
+  const price = 100, R = price * Math.max(0.01, nz(p.geometry.min_range_pct, 1)) / 100, H = price + R / 2, L = price - R / 2;
+  const buf = nz(p.entry.trigger_buffer_pct, 0) / 100, slip = nz(p.costs.slippage_pct, 0) / 100, n = nz(p.stop.range_mult, 1);
+  const trig = H * (1 + buf), fill = trig * (1 + slip), stop = p.stop.model === "AASC_RANGE_STOP" ? L - n * R : L, R0 = fill - stop;
+  const be = p.management.breakeven_at_r != null && isFinite(+p.management.breakeven_at_r) ? +p.management.breakeven_at_r : null;
+  const lad = p.exit.profile === "R_LADDER" ? (p.exit.ladder || []).filter(r => r[0] != null && r[1] != null && isFinite(+r[0])) : [];
+  const lv = [{ y: stop, t: p.stop.model === "AASC_RANGE_STOP" ? `stop  L &minus; ${n.toFixed(2)}R (older rule)` : "stop = candle Low", c: "var(--bad)" }, { y: L, t: "candle low", c: "var(--muted)", d: 1 }, { y: H, t: "candle high", c: "var(--muted)", d: 1 }, { y: fill, t: `entry (trigger${buf ? " + buffer" : ""}${slip ? " + slippage" : ""})`, c: "var(--acc)" }];
+  if (be != null) lv.push({ y: fill + be * R0, t: `+${be.toFixed(2)}R &rarr; stop to entry`, c: "var(--muted)", d: 1 });
+  lad.forEach(r => lv.push({ y: fill + r[0] * R0, t: `+${(+r[0]).toFixed(2)}R &middot; close ${(+r[1]).toFixed(0)}%`, c: "var(--good)" }));
+  if (p.exit.profile === "SMA7_TOUCH") lv.push({ y: fill + nz(p.exit.sma_touch.min_advance_r, 1) * R0, t: `SMA7 touch armed after +${nz(p.exit.sma_touch.min_advance_r, 1).toFixed(2)}R &middot; close ${nz(p.exit.sma_touch.fraction_pct, 50).toFixed(0)}%`, c: "var(--good)", d: 1 });
+  const top = Math.max(...lv.map(x => x.y)), bot = stop, Hh = 190, sy = v => 10 + (top - v) / (top - bot || 1) * (Hh - 24);
+  const body = lv.map(x => `<line x1="64" x2="196" y1="${sy(x.y)}" y2="${sy(x.y)}" stroke="${x.c}" ${x.d ? 'stroke-dasharray="4 3"' : 'stroke-width="1.5"'}/><text x="200" y="${sy(x.y) + 3}" font-size="9" fill="currentColor">${x.t}</text>`).join("");
+  const feeR = ((nz(p.costs.fee_in_pct, 0) + nz(p.costs.fee_out_pct, 0)) / 100 * fill) / R0, slipR = (slip * fill * 2) / R0;
+  return `<svg width="100%" viewBox="0 0 440 ${Hh}"><line x1="32" x2="32" y1="${sy(H)}" y2="${sy(L)}" stroke="var(--good)" stroke-width="2"/><rect x="24" y="${sy(H - R * 0.15)}" width="16" height="${sy(L + R * 0.15) - sy(H - R * 0.15)}" fill="var(--good)"/>${body}</svg>
+    <div class="legend">Sample bullish candle (range ${(R / price * 100).toFixed(2)}% of price). 1R = ${(R0 / fill * 100).toFixed(2)}% of the entry price. Round-trip fees &asymp; ${feeR.toFixed(3)}R, slippage (entry + exit) &asymp; ${slipR.toFixed(3)}R per full position.${feeR + slipR > 0.15 ? ' <span class="neg">Costs are large relative to 1R: widen the stop or require a bigger range.</span>' : ""}</div>`;
+}
+function stripSvg(r) {
+  const cs = r.candles;
+  if (!cs.length) return "";
+  const W = 420, H = 180, pl = 4, pt = 12, pb = 8, hi = Math.max(...cs.map(c => c.h)), lo = Math.min(...cs.map(c => c.l));
+  const sy = v => pt + (hi - v) / (hi - lo || 1) * (H - pt - pb), bw = (W - 2 * pl) / cs.length;
+  let g = "";
+  cs.forEach((c, i) => {
+    const x = pl + (i + 0.5) * bw, col = c.c >= c.o ? "var(--good)" : "var(--bad)", w = Math.max(1, bw * 0.6);
+    g += `<line x1="${x}" x2="${x}" y1="${sy(c.h)}" y2="${sy(c.l)}" stroke="${col}"/><rect x="${x - w / 2}" y="${Math.min(sy(c.o), sy(c.c))}" width="${w}" height="${Math.max(1, Math.abs(sy(c.o) - sy(c.c)))}" fill="${col}"/>`;
+    const n = c.new, o = c.old;
+    if (n) {
+      const bu = n.d === "bullish", y0 = bu ? sy(c.l) + 4 : sy(c.h) - 4, y1 = bu ? y0 + 8 : y0 - 8, mc = bu ? "var(--good)" : "var(--bad)";
+      g += `<polygon points="${x},${y0} ${x - 4},${y1} ${x + 4},${y1}" fill="${n.s === "potential" ? "none" : mc}" stroke="${mc}"/>`;
+      if (!o) g += `<circle cx="${x}" cy="${(sy(c.h) + sy(c.l)) / 2}" r="${Math.max(7, bw)}" fill="none" stroke="#2962ff" stroke-width="2"/>`;
+    } else if (o) g += `<rect x="${x - Math.max(5, bw / 2)}" y="${sy(c.h) - 3}" width="${Math.max(10, bw)}" height="${sy(c.l) - sy(c.h) + 6}" fill="none" stroke="#d89b00" stroke-dasharray="3 2"/>`;
+  });
+  return `<svg width="100%" viewBox="0 0 ${W} ${H}" style="border:1px solid var(--line);border-radius:6px">${g}</svg>`;
+}
+function readForm(base) {
+  const params = JSON.parse(JSON.stringify(base));
+  document.querySelectorAll("#edform [data-path]").forEach(el => {
+    const t = el.dataset.type;
+    setPath(params, el.dataset.path, t === "bool" ? el.checked : t === "select" ? el.value : t === "opt" ? (el.value === "" ? null : +el.value) : +el.value);
+  });
+  params.timeframes = [...document.querySelectorAll("#e_tf input:checked")].map(i => +i.value);
+  params.exit.ladder = [0, 1, 2, 3].map(i => [document.querySelector(`[data-lad=r${i}]`).value, document.querySelector(`[data-lad=p${i}]`).value]).filter(r => r[0] !== "" && r[1] !== "").map(r => [+r[0], +r[1]]);
+  return params;
+}
+let PVSTATE = { sym: null, tf: null };
+async function viewEdit() {
+  const p = SETUP.params, tfs = Object.keys(SETUP.timeframe_options).map(Number);
+  const lad = p.exit.ladder.concat([[null, null], [null, null], [null, null], [null, null]]).slice(0, 4);
+  let assets = [];
+  try { assets = (await api("/api/strategy/assets")).symbols; } catch (e) { /* ignore */ }
+  PVSTATE.sym = PVSTATE.sym || assets[0] || "BTCUSDT";
+  if (!p.timeframes.includes(PVSTATE.tf)) PVSTATE.tf = p.timeframes.includes(60) ? 60 : p.timeframes[0];
+  $("main").innerHTML = crumb() + `<h2>${esc(SETUP.name)} &mdash; edit</h2>
+    <p class="mu">Parameters of the AASC specification. Empty optional fields are <b>off</b> (the author has not chosen values yet). The pictures on the right redraw while you type: nothing is saved until you press Save. Saving resets the bot's cursor; old detections are kept.</p>
+    <div class="edlayout"><div id="edform">
+    <h3>Timeframes</h3><div class="row" id="e_tf">${tfs.map(t => `<label><input type="checkbox" value="${t}" ${p.timeframes.includes(t) ? "checked" : ""}> ${TFN[t]}</label>`).join("")}</div>
+    <h3>Directions and SMA7</h3><div class="grid">${field(p, "directions.bullish", "Bullish setups", "bool") + field(p, "directions.bearish", "Bearish setups", "bool") +
+      field(p, "sma_period", "SMA period", "int", 2, 200, 1) + field(p, "sma.slope", "SMA slope must agree", "bool", 0, 0, 0, "rising for bullish, falling for bearish; flat rejects") +
+      field(p, "sma.position", "SMA position band required", "bool") + field(p, "sma.band_range_frac", "Band size (fraction of candle range)", "num", 0, 5, 0.01, "0.1 = the R/10 of the spec")}</div>
+    <h3>Candle geometry</h3><div class="grid">${field(p, "geometry.dominant_body_ratio", "Dominant wick >= x * body", "num", 0, 100, 0.1, "spec: 1.5; dominant wick must also be longer than the other wick") +
+      field(p, "geometry.max_minor_wick_ratio", "Max minor / dominant wick", "opt", 0, 100, 0.05, "not chosen yet - empty = off") +
+      field(p, "geometry.min_range_pct", "Min candle range, % of price", "opt", 0, 100, 0.01, "empty = off") + field(p, "geometry.min_body_to_range", "Min body / range", "opt", 0, 1, 0.01, "empty = off") +
+      field(p, "geometry.tick_eps", "Price tolerance (inclusive checks)", "num", 0, 1e9, "any", "in price units")}</div>
+    <h3>Entry, stop, management</h3><div class="grid">${field(p, "entry.trigger_buffer_pct", "Entry trigger buffer %", "num", 0, 10, 0.01, "0 = exactly the candle's High (bullish) / Low (bearish)") +
+      field(p, "entry.expiry_bars", "Entry order expires after N candles", "int", 1, 100, 1, "assumption - the spec does not say") +
+      field(p, "stop.model", "Initial stop rule", "select", SETUP.stop_models) +
+      field(p, "stop.range_mult", "Stop distance, candle ranges", "num", 0.1, 10, 0.1, "only used by AASC_RANGE_STOP (older spec: L - n*R / H + n*R). CANDLE_EXTREME = stop at the candle's Low (bullish) / High (bearish)") +
+      field(p, "management.breakeven_at_r", "Move stop to entry at +R", "opt", 0.1, 50, 0.1, "empty = never")}</div>
+    <h3>Exit</h3><div class="grid">${field(p, "exit.profile", "Exit profile", "select", SETUP.profiles) + field(p, "exit.horizon", "Close the rest after N candles", "int", 1, 2000, 1, "the HWC trend-change exit is not available yet") +
+      field(p, "exit.sma_touch.fraction_pct", "SMA7_TOUCH: close %", "num", 1, 100, 1) + field(p, "exit.sma_touch.min_advance_r", "SMA7_TOUCH: only after an advance of R", "num", 0, 100, 0.1)}</div>
+    <div class="row"><b>R_LADDER</b><span class="mu">close % of the INITIAL position at each R multiple (R = fill to initial stop); the rest runs to the horizon:</span></div>
+    <div class="row" id="e_lad">${lad.map((r, i) => `<span>R <input type="number" step="0.1" min="0.1" value="${r[0] == null ? "" : r[0]}" data-lad="r${i}" style="width:64px"> close % <input type="number" min="0" max="100" step="1" value="${r[1] == null ? "" : r[1]}" data-lad="p${i}" style="width:64px"></span>`).join("")}</div>
+    <h3>Costs (all results are net of these)</h3><div class="grid">${field(p, "costs.fee_in_pct", "Entry fee %", "num", 0, 5, 0.001) + field(p, "costs.fee_out_pct", "Exit fee %", "num", 0, 5, 0.001) + field(p, "costs.slippage_pct", "Slippage % (stop-market entries / stops)", "num", 0, 5, 0.001, "placeholder - calibrate")}</div>
+    <h3>Potential signals and logs</h3><div class="grid">${field(p, "potential.enabled", "Track potential setups on the forming candle", "bool") + field(p, "potential.notify", "Log potential transitions in the console", "bool") +
+      field(p, "log.every_signals", "AI analysis log every N new confirmed offline signals", "int", 0, 100000, 1, "0 = off; files go to strategy_logs/")}</div>
+    <div class="row"><button class="pri" id="e_save">Save</button><button id="e_reset" class="dng">Reset to defaults</button></div><div class="msg" id="emsg"></div></div>
+    <aside id="edprev"><h3>Shape of the rules</h3><div id="pv_anat"></div><h3>Trade levels and costs</h3><div id="pv_trade"></div>
+      <h3>On a real asset (unsaved parameters)</h3>
+      <div class="row"><label>Asset <input type="text" id="pv_sym" list="pv_dl" value="${esc(PVSTATE.sym)}" style="width:110px"></label><datalist id="pv_dl">${assets.map(a => `<option value="${a}">`).join("")}</datalist>
+        <label>TF <select id="pv_tf">${p.timeframes.map(t => `<option value="${t}" ${t === PVSTATE.tf ? "selected" : ""}>${TFN[t]}</option>`).join("")}</select></label><button id="pv_go">Refresh</button></div>
+      <div class="msg" id="pv_msg"></div><div id="pv_strip"></div>
+      <div class="legend">Triangles = candles that qualify with the edited parameters (outline = still forming). <span style="color:#2962ff">Blue ring</span> = qualifies only with the edited parameters, <span style="color:#d89b00">dashed amber box</span> = qualified with the saved parameters but not any more.</div></aside></div>`;
+  let pvTimer = null;
+  const draw = () => { try { const q = readForm(SETUP.params); $("pv_anat").innerHTML = anatomySvg(q); $("pv_trade").innerHTML = tradeSvg(q); } catch (e) { /* half-typed value */ } };
+  const fetchStrip = async () => {
+    if (SEL.view !== "edit") return;
+    PVSTATE.sym = $("pv_sym").value.trim().toUpperCase(); PVSTATE.tf = +$("pv_tf").value;
+    $("pv_msg").className = "msg"; $("pv_msg").textContent = "Loading candles...";
+    try {
+      const r = await api("/api/strategy/preview", { method: "POST", body: { setup_id: SEL.setup, symbol: PVSTATE.sym, tf: PVSTATE.tf, bars: 100, params: readForm(SETUP.params) } });
+      if (SEL.view !== "edit") return;
+      $("pv_msg").className = "msg ok";
+      $("pv_msg").textContent = `${r.qualified} qualify now (saved parameters: ${r.saved_qualified}) · +${r.added} new, -${r.removed} dropped · last ${r.candles.length} candles`;
+      $("pv_strip").innerHTML = stripSvg(r);
+    } catch (e) { if (SEL.view === "edit") { $("pv_msg").className = "msg bad"; $("pv_msg").textContent = e.message; } }
+  };
+  const changed = () => { draw(); clearTimeout(pvTimer); pvTimer = setTimeout(fetchStrip, 600); };
+  $("edform").addEventListener("input", changed);
+  $("edform").addEventListener("change", changed);
+  $("pv_go").onclick = fetchStrip; $("pv_tf").onchange = fetchStrip;
+  draw(); fetchStrip();
+  $("e_save").onclick = async () => {
+    try {
+      await api("/api/strategy/setup/" + SEL.setup, { method: "PUT", body: { params: readForm(SETUP.params) } });
+      $("emsg").className = "msg ok"; $("emsg").textContent = "Saved."; fetchStrip();
+    } catch (e) { $("emsg").className = "msg bad"; $("emsg").textContent = e.message; }
+  };
+  $("e_reset").onclick = async () => {
+    if (!confirm("Reset all parameters of this setup to the defaults?")) return;
+    await api("/api/strategy/setup/" + SEL.setup, { method: "DELETE" });
+    go(SEL);
+  };
+}
+
+/* ---------------------------------------------------------- backtest */
+function equitySvg(eq) {
+  if (eq.length < 2) return "";
+  const W = 560, H = 120, mn = Math.min(0, ...eq), mx = Math.max(0, ...eq), r = (mx - mn) || 1;
+  const pts = eq.map((v, i) => (i / (eq.length - 1) * (W - 10) + 5).toFixed(1) + "," + (H - 8 - (v - mn) / r * (H - 16)).toFixed(1)).join(" ");
+  const zero = (H - 8 - (0 - mn) / r * (H - 16)).toFixed(1);
+  return `<svg width="100%" viewBox="0 0 ${W} ${H}" style="max-width:${W}px;border:1px solid var(--line);border-radius:6px"><line x1="0" x2="${W}" y1="${zero}" y2="${zero}" stroke="var(--line)" stroke-dasharray="4 4"/><polyline fill="none" stroke="var(--acc)" stroke-width="1.6" points="${pts}"/></svg>`;
+}
+async function viewBacktest() {
+  const p = SETUP.params;
+  let assets = [];
+  try { assets = (await api("/api/strategy/assets")).symbols; } catch (e) { /* ignore */ }
+  $("main").innerHTML = crumb() + `<h2>${esc(SETUP.name)} &mdash; backtest</h2>
+    <p class="mu">Runs the detector and the trade simulation over downloaded Binance history of one asset and timeframe. <b>Confirmed signals only</b>: intrabar (potential) states cannot be rebuilt from OHLC data, the offline test measures them. Detections are saved and drawn on that chart.</p>
+    <div class="row"><label>Asset <input type="text" id="bt_sym" list="bt_dl" value="${esc(assets[0] || "BTCUSDT")}" style="width:130px"></label><datalist id="bt_dl">${assets.map(a => `<option value="${a}">`).join("")}</datalist>
+      <label>Timeframe <select id="bt_tf">${p.timeframes.map(t => `<option value="${t}">${TFN[t]}</option>`).join("")}</select></label>
+      <label>Candles <input type="number" id="bt_bars" min="100" max="5000" step="100" value="1000"></label>
+      <button class="pri" id="bt_run">Run backtest</button></div>
+    <div class="msg" id="btmsg"></div><div id="btout"></div>`;
+  $("bt_run").onclick = async () => {
+    $("btmsg").className = "msg"; $("btmsg").textContent = "Downloading history and running...";
+    $("bt_run").disabled = true;
+    try {
+      const r = await api("/api/strategy/backtest", { method: "POST", body: { setup_id: SEL.setup, symbol: $("bt_sym").value, tf: +$("bt_tf").value, bars: +$("bt_bars").value } });
+      const s = r.stats;
+      $("btmsg").className = "msg ok";
+      $("btmsg").textContent = `${r.candles} closed candles (${fdt(r.from_t)} - ${fdt(r.to_t)}) · ${s.signals} confirmed signals · exit profile ${r.profile}`;
+      const cmp = Object.entries(r.profiles).map(([k, v]) => `<tr><td>${k}${k === r.profile ? " (selected)" : ""}</td><td>${v.trades}</td><td>${v.win_rate == null ? "-" : v.win_rate + "%"}</td><td>${v.avg_r == null ? "-" : v.avg_r}</td><td>${v.total_r}</td><td>${v.profit_factor == null ? "-" : v.profit_factor}</td><td>${v.success_score == null ? "-" : v.success_score}</td><td>${v.max_drawdown_r}</td><td>${v.longest_losing_streak}</td></tr>`).join("");
+      $("btout").innerHTML = statCards(s) + (s.equity.length > 1 ? "<h3>Equity (cumulative net R)</h3>" + equitySvg(s.equity) : "") +
+        '<h3>Exit profiles on the same signals</h3><div class="wrap"><table><thead><tr><th>Profile</th><th>Trades</th><th>Win rate</th><th>Expectancy</th><th>Total R</th><th>Profit factor</th><th>Success score</th><th>Max DD</th><th>Losing streak</th></tr></thead><tbody>' + cmp + "</tbody></table></div>" +
+        `<div class="row"><a href="${chartUrl(r.symbol, r.tf, r.signals[0] && r.signals[0].t)}" target="_blank"><button>&#128200; Open ${esc(r.symbol)} ${TFN[r.tf]} chart at the latest signal</button></a><span class="mu">all backtest signals of this asset / timeframe are drawn there (dim triangles) and listed in the chart's sidebar</span></div><div id="btlogs"></div>` +
+        breakdown(s) + "<h3>Detections (latest first)</h3>" + sigTable(r.signals.slice(0, 300).map(x => ({ ...x, status: "confirmed", trigger: x.trigger, symbol: r.symbol, tf: r.tf })), false) +
+        `<div class="mu">${esc(r.note)}</div><div class="row"><button id="bt_clr" class="dng">Clear all backtest results of this setup</button></div>`;
+      $("bt_clr").onclick = async () => { await api("/api/strategy/signals?setup_id=" + SEL.setup + "&mode=backtest", { method: "DELETE" }); $("btout").innerHTML = ""; $("btmsg").textContent = "Cleared."; };
+      logsBox($("btlogs"), SEL.setup, "backtest").catch(() => null);
+    } catch (e) { $("btmsg").className = "msg bad"; $("btmsg").textContent = e.message; $("btout").innerHTML = ""; }
+    $("bt_run").disabled = false;
+  };
+}
+
+/* ---------------------------------------------------------- diagnose */
+function whyShort(r) {
+  if (r.status !== "rejected") return `${r.direction} ${r.variant}`;
+  const d = r.D >= r.U ? "bullish" : "bearish", x = r[d];
+  return x.failed.length ? x.failed.slice(0, 2).join("; ") : "-";
+}
+async function viewDiagnose() {
+  const p = SETUP.params;
+  let assets = [];
+  try { assets = (await api("/api/strategy/assets")).symbols; } catch (e) { /* ignore */ }
+  $("main").innerHTML = crumb() + `<h2>${esc(SETUP.name)} &mdash; diagnose</h2>
+    <p class="mu">Every candle with its measurements and the exact rule that passed or failed, so thresholds can be tuned by eye. The newest candle may still be forming (potential). Click a row for both directions in full.</p>
+    <div class="row"><label>Asset <input type="text" id="dg_sym" list="dg_dl" value="${esc(assets[0] || "BTCUSDT")}" style="width:130px"></label><datalist id="dg_dl">${assets.map(a => `<option value="${a}">`).join("")}</datalist>
+      <label>Timeframe <select id="dg_tf">${p.timeframes.map(t => `<option value="${t}">${TFN[t]}</option>`).join("")}</select></label>
+      <label>Candles <input type="number" id="dg_bars" min="10" max="500" step="10" value="120"></label>
+      <label><input type="checkbox" id="dg_cand"> only candidates (geometry passes)</label><label><input type="checkbox" id="dg_ok"> only qualified</label>
+      <button class="pri" id="dg_run">Load</button></div><div class="msg" id="dgmsg"></div><div id="dgout"></div>`;
+  let ROWS = [];
+  const draw = () => {
+    const cand = $("dg_cand").checked, okOnly = $("dg_ok").checked;
+    const rows = ROWS.filter(r => !(okOnly && r.status === "rejected") && !(cand && !(r.bullish.geometry_ok || r.bearish.geometry_ok))).slice().reverse();
+    if (!rows.length) { $("dgout").innerHTML = '<div class="box mu">No candles match.</div>'; return; }
+    $("dgout").innerHTML = '<div class="wrap"><table><thead><tr><th>Time</th><th>O</th><th>H</th><th>L</th><th>C</th><th>Body</th><th>Upper</th><th>Lower</th><th>D/B</th><th>U/B</th><th>SMA7</th><th>Slope</th><th>Status</th><th>Result / first failed rules</th></tr></thead><tbody>' +
+      rows.map((r, i) => {
+        const db = r.bullish.dom_body_ratio, ub = r.bearish.dom_body_ratio;
+        return `<tr class="dg" data-i="${i}"><td>${fdt(r.t)}${r.forming ? " <span class='tag'>forming</span>" : ""}</td><td>${fp(r.o)}</td><td>${fp(r.h)}</td><td>${fp(r.l)}</td><td>${fp(r.c)}</td><td>${fp(r.B)}</td><td>${fp(r.U)}</td><td>${fp(r.D)}</td><td>${db == null ? "-" : f2(db)}</td><td>${ub == null ? "-" : f2(ub)}</td><td>${fp(r.sma)}</td><td>${esc(r.slope)}</td><td>${r.status === "rejected" ? '<span class="mu">rejected</span>' : statTag(r.status)}</td><td style="text-align:left;white-space:normal">${esc(whyShort(r))}</td></tr>`;
+      }).join("") + "</tbody></table></div>";
+    $("dgout").querySelectorAll("tr.dg").forEach(tr => tr.onclick = () => {
+      const nx = tr.nextElementSibling;
+      if (nx && nx.classList.contains("dgx")) { nx.remove(); return; }
+      const r = rows[+tr.dataset.i];
+      const dirBox = d => { const x = r[d]; return `<div class="shape"><b>${d === "bullish" ? "Bullish" : "Bearish"}</b> &mdash; geometry ${x.geometry_ok ? "&#10003;" : "&#10007;"}, SMA7 ${x.sma_ok ? "&#10003;" : "&#10007;"}, overall ${x.ok ? "&#10003; qualifies" : "&#10007; rejected"}<br>
+        <span class="mu">SMA7 band: ${fp(x.band[0])} &hellip; ${fp(x.band[1])} (SMA7 now ${fp(r.sma)}, previous ${fp(r.sma_prev)})</span><br>${x.failed.length ? "Failed: " + x.failed.map(esc).join("; ") : "All conditions passed."}</div>`; };
+      const row = document.createElement("tr");
+      row.className = "dgx";
+      row.innerHTML = `<td colspan="14" style="text-align:left;white-space:normal"><div class="shapes">${dirBox("bullish")}${dirBox("bearish")}</div></td>`;
+      tr.after(row);
+    });
+  };
+  $("dg_cand").onchange = $("dg_ok").onchange = draw;
+  $("dg_run").onclick = async () => {
+    $("dgmsg").className = "msg"; $("dgmsg").textContent = "Loading candles...";
+    try {
+      const r = await api(`/api/strategy/diagnose?setup_id=${SEL.setup}&symbol=${encodeURIComponent($("dg_sym").value)}&tf=${$("dg_tf").value}&bars=${$("dg_bars").value}`);
+      ROWS = r.rows;
+      const q = ROWS.filter(x => x.status !== "rejected").length;
+      $("dgmsg").className = "msg ok"; $("dgmsg").textContent = `${ROWS.length} candles · ${q} qualify under the current parameters`;
+      draw();
+    } catch (e) { $("dgmsg").className = "msg bad"; $("dgmsg").textContent = e.message; $("dgout").innerHTML = ""; }
+  };
+}
+
+/* -------------------------------------------------------------- init */
+(async function init() {
+  try {
+    TREE = (await api("/api/strategy/tree")).strategies;
+    syncAssets().catch(() => null);
+    const a = TREE.find(s => s.setups.length);
+    if (a) OPEN.add("s:" + a.id);
+    renderTree();
+    viewRoot();
+  } catch (e) { $("main").innerHTML = `<div class="box err">Cannot reach the server: ${esc(e.message)} &mdash; is main.py running?</div>`; }
+})();
+</script>
+</body>
+</html>
