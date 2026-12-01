@@ -13,13 +13,23 @@ price, sum <= 100, a remainder stays open until the stop / a manual close); posi
 profit of the partial exits (derived from exits).  An open position counts its partial profit in the balance at once;
 when it closes, pnl_abs is the TOTAL result and the ledger shows the partial exits at their own time plus the rest.
 positions.target stays = the furthest target price (the old single-target field).
+LEVERAGED TRADES / FEES (risk calculator): positions.exchange (profile name), leverage, margin, liq_price, fee_open_rate,
+fee_close_rate (fractions, 0.0005 = 0.05 %), fees (total $ paid, set when it closes), pnl_gross; for a position that has fee
+rates pnl_abs is the NET result (after fees) and r_multiple = net / risk_amount, so a stop-out is exactly -1R. Older
+positions without fee rates keep their old (gross) numbers. Manual fields filled after a trade: tracking, mistake, ps_tag,
+rating, exit_type (the Trade log tab warns in red while tracking / mistake are empty); strategy / entry_type are chosen
+when opening. Screenshots: shot_entry / shot_exit (files in journal_shots/, POST .../shot), transactions.shot.
+EXCHANGE PROFILES (table exchanges): fee_open, fee_close, safety_pct (liquidation must be this % of the entry beyond the
+stop) and a tier table [{upto: notional, max_lev, mmr}] (Bitunix defaults are seeded, everything is editable).
 FORWARD-TEST positions (mode = 'forward', fwd_strategy = strategy id) belong to the strategy's own virtual wallet:
 one account per strategy (type = 'forward', accounts.fwd_strategy = id, FORWARD_START dollars). These wallets are
 separate from each other and from the real / demo accounts, so a forward test never changes a real balance.
 """
+import base64
 import csv
 import io
 import json
+import re
 import sqlite3
 import time
 from pathlib import Path
@@ -31,6 +41,8 @@ import strategy_engine as _eng
 HERE = Path(__file__).parent
 DB_PATH = HERE / "journal.db"
 CSV_PATH = HERE / "journal.csv"
+SHOT_DIR = HERE / "journal_shots"
+MAX_SHOT_BYTES = 900_000
 LEDGER_CSV_PATH = HERE / "ledger.csv"
 TEMPLATES = HERE / "templates"
 
@@ -38,7 +50,9 @@ COLS = ["id", "mode", "account_id", "session", "symbol", "side", "tf", "entry_ti
         "order_type", "placed_time", "stop_initial", "risk_pct", "risk_amount", "equity_at_entry", "status",
         "exit_time", "exit", "pnl_pct", "pnl_abs", "r_multiple", "mfe_pct", "mae_pct", "bars",
         "duration_s", "emotion_entry", "note_entry", "emotion_exit", "note_exit", "tags", "fwd_strategy",
-        "targets", "exits", "part_pnl",
+        "targets", "exits", "part_pnl", "exchange", "leverage", "margin", "liq_price", "fee_open_rate", "fee_close_rate",
+        "fees", "pnl_gross", "strategy", "tracking", "mistake", "ps_tag", "entry_type", "exit_type", "rating",
+        "shot_entry", "shot_exit",
         "candle_interval", "created"]
 EDITABLE = [c for c in COLS if c not in ("id", "created")]
 CLOSED = ("target", "stopped", "closed")
@@ -76,7 +90,11 @@ def init_db():
         for col, typ in (("order_type", "TEXT"), ("placed_time", "INTEGER"), ("stop_initial", "REAL"),
                          ("risk_pct", "REAL"), ("risk_amount", "REAL"), ("equity_at_entry", "REAL"),
                          ("account_id", "INTEGER"), ("mode", "TEXT"), ("session", "TEXT"), ("fwd_strategy", "TEXT"),
-                         ("targets", "TEXT"), ("exits", "TEXT"), ("part_pnl", "REAL")):
+                         ("targets", "TEXT"), ("exits", "TEXT"), ("part_pnl", "REAL"), ("exchange", "TEXT"), ("leverage", "REAL"),
+                         ("margin", "REAL"), ("liq_price", "REAL"), ("fee_open_rate", "REAL"), ("fee_close_rate", "REAL"),
+                         ("fees", "REAL"), ("pnl_gross", "REAL"), ("strategy", "TEXT"), ("tracking", "TEXT"), ("mistake", "TEXT"),
+                         ("ps_tag", "TEXT"), ("entry_type", "TEXT"), ("exit_type", "TEXT"), ("rating", "INTEGER"),
+                         ("shot_entry", "TEXT"), ("shot_exit", "TEXT")):
             if col not in have:                      # upgrade an older journal.db in place
                 c.execute(f"ALTER TABLE positions ADD COLUMN {col} {typ}")
         c.execute("""CREATE TABLE IF NOT EXISTS accounts (
@@ -87,6 +105,11 @@ def init_db():
         c.execute("""CREATE TABLE IF NOT EXISTS transactions (
             id INTEGER PRIMARY KEY AUTOINCREMENT, account_id INTEGER NOT NULL, ts INTEGER NOT NULL,
             type TEXT NOT NULL, amount REAL NOT NULL, note TEXT DEFAULT '')""")
+        if "shot" not in [r[1] for r in c.execute("PRAGMA table_info(transactions)")]:
+            c.execute("ALTER TABLE transactions ADD COLUMN shot TEXT")
+        c.execute("""CREATE TABLE IF NOT EXISTS exchanges (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, fee_open REAL NOT NULL, fee_close REAL NOT NULL,
+            safety_pct REAL NOT NULL, tiers TEXT NOT NULL, is_default INTEGER DEFAULT 0)""")
         c.execute("""CREATE TABLE IF NOT EXISTS journal_candles (
             position_id INTEGER NOT NULL, ts INTEGER NOT NULL, o REAL, h REAL, l REAL, c REAL, v REAL,
             PRIMARY KEY (position_id, ts)) WITHOUT ROWID""")
@@ -262,7 +285,7 @@ def ledger(c, account_id=None, types=None, t_from=None, t_to=None):
     """Statement: transactions + closed trades with a running balance per account."""
     names = {r["id"]: r["name"] for r in c.execute("SELECT id,name FROM accounts")}
     ent = [dict(ts=r["ts"], account_id=r["account_id"], type=r["type"], amount=r["amount"], note=r["note"],
-                ref_id=r["id"], kind="tx") for r in c.execute("SELECT * FROM transactions")]
+                ref_id=r["id"], kind="tx", shot=r["shot"]) for r in c.execute("SELECT * FROM transactions")]
     for r in c.execute("SELECT id,account_id,exit_time,pnl_abs,exits,symbol,side,status,mode FROM positions "
                        "WHERE account_id IS NOT NULL AND (status IN ('target','stopped','closed') OR "
                        "(status='open' AND exits IS NOT NULL))"):
@@ -606,6 +629,216 @@ def ledger_csv():
     return _csv_response(LEDGER_COLS, [[e[k] for k in LEDGER_COLS] for e in rows], "ledger.csv")
 
 
+# ------------------------------------------------------------------ exchange profiles (fees, safety buffer, tier table)
+BITUNIX_TIERS = [(100_000, 200, 0.003), (400_000, 150, 0.004), (1_000_000, 100, 0.005), (4_000_000, 75, 0.0065),
+                 (10_000_000, 50, 0.01), (20_000_000, 25, 0.02), (30_000_000, 20, 0.025), (50_000_000, 10, 0.05),
+                 (80_000_000, 5, 0.10), (120_000_000, 2, 0.25), (200_000_000, 1, 0.50)]
+
+
+def default_tiers():
+    return [{"upto": u, "max_lev": m, "mmr": r} for u, m, r in BITUNIX_TIERS]
+
+
+def ensure_exchanges(c):
+    if not c.execute("SELECT 1 FROM exchanges").fetchone():
+        c.execute("INSERT INTO exchanges (name,fee_open,fee_close,safety_pct,tiers,is_default) VALUES (?,?,?,?,?,1)",
+                  ("Bitunix", 0.0005, 0.0005, 0.5, json.dumps(default_tiers())))
+
+
+def exch_out(r):
+    d = dict(r)
+    d["tiers"] = _loads(d.get("tiers"))
+    d["is_default"] = bool(d.get("is_default"))
+    return d
+
+
+def clean_tiers(v):
+    """(list, error): 1..30 rows, `upto` strictly increasing (the last one is the largest notional the tier table covers)."""
+    if not isinstance(v, list) or not 1 <= len(v) <= 30:
+        return None, "the tier table needs 1 to 30 rows"
+    out_, prev = [], 0.0
+    for t in v:
+        u, m, r = _num((t or {}).get("upto")), _num((t or {}).get("max_lev")), _num((t or {}).get("mmr"))
+        if u is None or m is None or r is None or u <= prev or not (1 <= m <= 1000) or not (0 <= r < 1):
+            return None, "every tier needs: upto > previous row, max_lev 1..1000, mmr 0..1 (a fraction: 0.3 % = 0.003)"
+        out_.append({"upto": u, "max_lev": int(m), "mmr": r})
+        prev = u
+    return out_, None
+
+
+def clean_exchange(d, partial=False):
+    out_ = {}
+    if "name" in d or not partial:
+        nm = str(d.get("name") or "").strip()[:40]
+        if not nm:
+            return None, "the exchange needs a name"
+        out_["name"] = nm
+    for k, hi in (("fee_open", 0.1), ("fee_close", 0.1), ("safety_pct", 50)):
+        if k in d or not partial:
+            v = _num(d.get(k))
+            if v is None or not 0 <= v <= hi:
+                return None, f"{k} must be a number between 0 and {hi}"
+            out_[k] = v
+    if "tiers" in d or not partial:
+        t, err = clean_tiers(d.get("tiers"))
+        if err:
+            return None, err
+        out_["tiers"] = json.dumps(t, separators=(",", ":"))
+    return out_, None
+
+
+@jr_bp.route("/api/journal/exchanges", methods=["GET"])
+def list_exchanges():
+    c = conn()
+    try:
+        with c:
+            ensure_exchanges(c)
+        return jsonify([exch_out(r) for r in c.execute("SELECT * FROM exchanges ORDER BY is_default DESC, id")])
+    finally:
+        c.close()
+
+
+@jr_bp.route("/api/journal/exchanges", methods=["POST"])
+def add_exchange():
+    d = request.get_json(force=True) or {}
+    c = conn()
+    try:
+        base = None
+        if d.get("copy_from") is not None:
+            base = c.execute("SELECT * FROM exchanges WHERE id=?", (d["copy_from"],)).fetchone()
+        if base is not None:
+            d = {"fee_open": base["fee_open"], "fee_close": base["fee_close"], "safety_pct": base["safety_pct"],
+                 "tiers": _loads(base["tiers"]), "name": d.get("name")}
+        else:
+            d = {"fee_open": d.get("fee_open", 0.0005), "fee_close": d.get("fee_close", 0.0005),
+                 "safety_pct": d.get("safety_pct", 0.5), "tiers": d.get("tiers") or default_tiers(), "name": d.get("name")}
+        v, err = clean_exchange(d)
+        if err:
+            return jsonify({"error": err}), 400
+        if c.execute("SELECT 1 FROM exchanges WHERE name=?", (v["name"],)).fetchone():
+            return jsonify({"error": "an exchange with this name already exists"}), 409
+        with c:
+            cur = c.execute("INSERT INTO exchanges (name,fee_open,fee_close,safety_pct,tiers) VALUES (?,?,?,?,?)",
+                            (v["name"], v["fee_open"], v["fee_close"], v["safety_pct"], v["tiers"]))
+        return jsonify(exch_out(c.execute("SELECT * FROM exchanges WHERE id=?", (cur.lastrowid,)).fetchone()))
+    finally:
+        c.close()
+
+
+@jr_bp.route("/api/journal/exchanges/<int:eid>", methods=["PATCH"])
+def patch_exchange(eid):
+    d = request.get_json(force=True) or {}
+    c = conn()
+    try:
+        if not c.execute("SELECT 1 FROM exchanges WHERE id=?", (eid,)).fetchone():
+            return jsonify({"error": "not found"}), 404
+        v, err = clean_exchange(d, partial=True)
+        if err:
+            return jsonify({"error": err}), 400
+        if "name" in v and c.execute("SELECT 1 FROM exchanges WHERE name=? AND id!=?", (v["name"], eid)).fetchone():
+            return jsonify({"error": "an exchange with this name already exists"}), 409
+        with c:
+            if v:
+                c.execute(f"UPDATE exchanges SET {','.join(k + '=?' for k in v)} WHERE id=?", list(v.values()) + [eid])
+            if d.get("is_default"):
+                c.execute("UPDATE exchanges SET is_default=(id=?)", (eid,))
+        return jsonify(exch_out(c.execute("SELECT * FROM exchanges WHERE id=?", (eid,)).fetchone()))
+    finally:
+        c.close()
+
+
+@jr_bp.route("/api/journal/exchanges/<int:eid>", methods=["DELETE"])
+def delete_exchange(eid):
+    c = conn()
+    try:
+        if c.execute("SELECT COUNT(*) FROM exchanges").fetchone()[0] <= 1:
+            return jsonify({"error": "at least one exchange must stay"}), 400
+        with c:
+            was_default = c.execute("SELECT is_default FROM exchanges WHERE id=?", (eid,)).fetchone()
+            c.execute("DELETE FROM exchanges WHERE id=?", (eid,))
+            if was_default and was_default[0]:
+                c.execute("UPDATE exchanges SET is_default=1 WHERE id=(SELECT MIN(id) FROM exchanges)")
+    finally:
+        c.close()
+    return jsonify({"deleted": eid})
+
+
+@jr_bp.route("/api/journal/exchanges/<int:eid>/reset", methods=["POST"])
+def reset_exchange(eid):
+    """Back to the built-in Bitunix numbers (fees, safety buffer, tier table) - keeps the name."""
+    c = conn()
+    try:
+        if not c.execute("SELECT 1 FROM exchanges WHERE id=?", (eid,)).fetchone():
+            return jsonify({"error": "not found"}), 404
+        with c:
+            c.execute("UPDATE exchanges SET fee_open=0.0005, fee_close=0.0005, safety_pct=0.5, tiers=? WHERE id=?",
+                      (json.dumps(default_tiers()), eid))
+        return jsonify(exch_out(c.execute("SELECT * FROM exchanges WHERE id=?", (eid,)).fetchone()))
+    finally:
+        c.close()
+
+
+# ------------------------------------------------------------------ screenshots (chart image at entry / exit, transfer proof)
+SHOT_RE = re.compile(r"^data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=\s]+)$")
+
+
+def save_shot(name_base, data):
+    """(filename, error): stores a data-URL image in journal_shots/."""
+    m = SHOT_RE.match(data or "")
+    if not m:
+        return None, "send a data:image/jpeg|png|webp;base64,... URL"
+    try:
+        raw = base64.b64decode(m.group(2), validate=False)
+    except ValueError:
+        return None, "bad base64"
+    if len(raw) > MAX_SHOT_BYTES:
+        return None, f"image too large ({len(raw) // 1000} KB, max {MAX_SHOT_BYTES // 1000} KB)"
+    SHOT_DIR.mkdir(exist_ok=True)
+    name = f"{name_base}.{'jpg' if m.group(1) == 'jpeg' else m.group(1)}"
+    (SHOT_DIR / name).write_bytes(raw)
+    return name, None
+
+
+@jr_bp.route("/api/journal/positions/<int:pid>/shot", methods=["POST"])
+def position_shot(pid):
+    d = request.get_json(force=True) or {}
+    kind = d.get("kind")
+    if kind not in ("entry", "exit"):
+        return jsonify({"error": "kind must be entry or exit"}), 400
+    name, err = save_shot(f"p{pid}_{kind}", d.get("data"))
+    if err:
+        return jsonify({"error": err}), 400
+    c = conn()
+    try:
+        with c:
+            n = c.execute(f"UPDATE positions SET shot_{kind}=? WHERE id=?", (name, pid)).rowcount
+    finally:
+        c.close()
+    return (jsonify({"file": name, "url": f"/api/journal/shots/{name}"}) if n else (jsonify({"error": "unknown position"}), 404))
+
+
+@jr_bp.route("/api/journal/transactions/<int:tid>/shot", methods=["POST"])
+def transaction_shot(tid):
+    d = request.get_json(force=True) or {}
+    name, err = save_shot(f"t{tid}", d.get("data"))
+    if err:
+        return jsonify({"error": err}), 400
+    c = conn()
+    try:
+        with c:
+            n = c.execute("UPDATE transactions SET shot=? WHERE id=?", (name, tid)).rowcount
+    finally:
+        c.close()
+    return (jsonify({"file": name, "url": f"/api/journal/shots/{name}"}) if n else (jsonify({"error": "unknown transaction"}), 404))
+
+
+@jr_bp.route("/api/journal/shots/<name>")
+def get_shot(name):
+    if not re.match(r"^[A-Za-z0-9_.-]+$", name) or ".." in name:
+        return jsonify({"error": "bad name"}), 400
+    return send_from_directory(SHOT_DIR, name)
+
+
 @jr_bp.route("/journal")
 def journal_page():
     folder = TEMPLATES if (TEMPLATES / "journal.html").exists() else HERE
@@ -613,3 +846,7 @@ def journal_page():
 
 
 init_db()
+_c = conn()
+with _c:
+    ensure_exchanges(_c)
+_c.close()

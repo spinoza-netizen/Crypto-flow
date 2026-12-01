@@ -1,0 +1,364 @@
+// This Pine Script® code is subject to the terms of the Mozilla Public License 2.0 at https://mozilla.org/MPL/2.0/
+// © alireza765_sht
+
+
+//@version=6
+indicator("Position Leverage & Risk Calculator", overlay=true, max_boxes_count=10, max_lines_count=10, max_labels_count=10)
+
+// =====================================================
+// 01 - ACCOUNT
+// =====================================================
+
+accountBalance = input.float(329.4, "Account Balance (USDT)", minval=0.01, step=0.01, group="01 - Account")
+confirmed      = input.bool(true, "Balance & fees are correct", group="01 - Account")
+
+// =====================================================
+// 02 - RISK
+// =====================================================
+
+riskPctInput = input.float(1.0, "Risk Percentage (%)", minval=0.01, maxval=100, step=0.01, group="02 - Risk")
+safetyBuffer = input.float(0.5, "Safety Buffer (% of entry) - smaller = liq closer to SL", minval=0, step=0.05, group="02 - Risk")
+
+// =====================================================
+// 03 - LEVERAGE & MMR
+// =====================================================
+
+levMode   = input.string("Auto (max safe)", "Leverage Mode", options=["Auto (max safe)", "Manual"], group="03 - Leverage & MMR")
+manualLev = input.int(10, "Manual Leverage (x)", minval=1, maxval=200, group="03 - Leverage & MMR")
+mmrMode   = input.string("Auto (tier table)", "MMR Mode", options=["Auto (tier table)", "Manual"], group="03 - Leverage & MMR")
+manualMMR = input.float(0.3, "Manual MMR (%)", minval=0.01, step=0.01, group="03 - Leverage & MMR")
+
+// =====================================================
+// 04 - FEES
+// =====================================================
+
+feeOpen  = input.float(0.0005, "Opening Fee Rate", minval=0, step=0.0001, group="04 - Fees")
+feeClose = input.float(0.0005, "Closing Fee Rate", minval=0, step=0.0001, group="04 - Fees")
+
+// =====================================================
+// 05 - POSITION ON CHART (click on chart in this order)
+// =====================================================
+
+entryTime = input.time(0, "Entry Time", confirm=true, inline="entry", group="05 - Position on Chart")
+entry     = input.price(0.0, "Entry Price", confirm=true, inline="entry", group="05 - Position on Chart")
+stop      = input.price(0.0, "Stop Loss Price", confirm=true, group="05 - Position on Chart")
+target    = input.price(0.0, "Target Price (0 = none)", confirm=true, group="05 - Position on Chart")
+boxBars   = input.int(30, "Position Width (bars)", minval=5, maxval=500, group="05 - Position on Chart")
+
+// =====================================================
+// 06 - CONTROLS
+// =====================================================
+
+showResults   = input.bool(true, "Show Results", group="06 - Controls")
+resetPosition = input.bool(false, "RESET POSITION (hide everything)", group="06 - Controls")
+
+// =====================================================
+// RISK TIER TABLE (by notional)
+// =====================================================
+
+getTier(float notional) =>
+    int tier = 0
+    int maxLev = 0
+    float mmr = na
+    if notional < 100000
+        tier := 1
+        maxLev := 200
+        mmr := 0.003
+    else if notional < 400000
+        tier := 2
+        maxLev := 150
+        mmr := 0.004
+    else if notional < 1000000
+        tier := 3
+        maxLev := 100
+        mmr := 0.005
+    else if notional < 4000000
+        tier := 4
+        maxLev := 75
+        mmr := 0.0065
+    else if notional < 10000000
+        tier := 5
+        maxLev := 50
+        mmr := 0.01
+    else if notional < 20000000
+        tier := 6
+        maxLev := 25
+        mmr := 0.02
+    else if notional < 30000000
+        tier := 7
+        maxLev := 20
+        mmr := 0.025
+    else if notional < 50000000
+        tier := 8
+        maxLev := 10
+        mmr := 0.05
+    else if notional < 80000000
+        tier := 9
+        maxLev := 5
+        mmr := 0.10
+    else if notional < 120000000
+        tier := 10
+        maxLev := 2
+        mmr := 0.25
+    else if notional <= 200000000
+        tier := 11
+        maxLev := 1
+        mmr := 0.50
+    [tier, maxLev, mmr]
+
+// =====================================================
+// LIQUIDATION PRICE (isolated, closed-form)
+// =====================================================
+
+liqPrice(bool isLong, float qty, float entryP, float margin, float openFee, float mmr, float fc) =>
+    float p = na
+    float den = qty * (isLong ? (1 - mmr - fc) : (1 + mmr + fc))
+    if den > 0
+        p := isLong ? (qty * entryP - margin + openFee) / den : (qty * entryP + margin - openFee) / den
+    p
+
+// =====================================================
+// FORMATTING
+// =====================================================
+
+fmtPrice(float x) => na(x) ? "-" : str.tostring(x, format.mintick)
+fmtUSDT(float x)  => na(x) ? "-" : "$" + str.tostring(x, "0.00##")
+fmtPct(float x)   => na(x) ? "-" : str.tostring(x * 100, "0.00##") + "%"
+fmtQty(float x)   => na(x) ? "-" : str.tostring(x, "0.00000000")
+
+// =====================================================
+// INPUT VALIDATION
+// =====================================================
+
+isLong         = stop < entry
+riskBudget     = accountBalance * riskPctInput / 100.0
+validPrices    = entry > 0 and stop > 0
+validDirection = stop != entry
+validTarget    = target > 0 and (isLong ? target > entry : target < entry)
+ready          = validPrices and validDirection and confirmed and not resetPosition and showResults
+requiredGap    = entry * safetyBuffer / 100.0
+
+// =====================================================
+// CALCULATIONS (last bar only)
+// =====================================================
+
+float notional = na
+float quantity = na
+int tierN = 0
+int tierMaxLev = na
+float usedMMR = na
+int maxSafeLev = na
+int selLev = na
+float margin = na
+float openFee = na
+float liq = na
+float gap = na
+float liqCloseFee = na
+float liqMM = na
+float equityAtLiq = na
+float validationDiff = na
+float grossLoss = na
+float stopCloseFee = na
+float netLoss = na
+float remMargin = na
+float netProfit = na
+float rr = na
+
+if barstate.islast and ready
+    float lossFactor = math.abs(entry - stop) / entry + feeOpen + (stop / entry) * feeClose
+    notional := riskBudget / lossFactor
+    quantity := notional / entry
+
+    [t, ml, m] = getTier(notional)
+    tierN := t
+    tierMaxLev := ml
+
+    if tierN > 0
+        usedMMR := mmrMode == "Manual" ? manualMMR / 100.0 : m
+
+        // highest integer leverage whose liquidation is still beyond SL by the safety buffer
+        for lev = 1 to tierMaxLev
+            float l = liqPrice(isLong, quantity, entry, notional / lev, notional * feeOpen, usedMMR, feeClose)
+            if not na(l)
+                float g = isLong ? stop - l : l - stop
+                if g >= requiredGap
+                    maxSafeLev := lev
+
+        selLev := levMode == "Manual" ? manualLev : maxSafeLev
+
+        if not na(selLev)
+            margin := notional / selLev
+            openFee := notional * feeOpen
+            liq := liqPrice(isLong, quantity, entry, margin, openFee, usedMMR, feeClose)
+
+            if not na(liq)
+                gap := isLong ? stop - liq : liq - stop
+                liqCloseFee := quantity * liq * feeClose
+                liqMM := quantity * liq * usedMMR
+                float upnl = isLong ? quantity * (liq - entry) : quantity * (entry - liq)
+                equityAtLiq := margin - openFee + upnl
+                validationDiff := equityAtLiq - (liqMM + liqCloseFee)
+
+            grossLoss := quantity * math.abs(entry - stop)
+            stopCloseFee := quantity * stop * feeClose
+            netLoss := grossLoss + openFee + stopCloseFee
+            remMargin := margin - netLoss
+
+        if validTarget
+            float gp = quantity * math.abs(target - entry)
+            netProfit := gp - notional * feeOpen - quantity * target * feeClose
+            rr := netProfit / riskBudget
+
+// =====================================================
+// STATUS
+// =====================================================
+
+string statusTxt = ""
+color statusCol = color.gray
+
+if resetPosition
+    statusTxt := "RESET - EDIT INPUTS"
+else if not confirmed
+    statusTxt := "CONFIRM BALANCE & FEES"
+else if not validPrices
+    statusTxt := "SET ENTRY & SL (click chart or type in Settings)"
+else if not validDirection
+    statusTxt := "SL = ENTRY"
+else if not showResults
+    statusTxt := "RESULTS HIDDEN"
+else if tierN == 0
+    statusTxt := "NOTIONAL TOO LARGE"
+    statusCol := color.red
+else if na(selLev)
+    statusTxt := "NO SAFE LEVERAGE"
+    statusCol := color.red
+else if na(gap)
+    statusTxt := "LIQ CALC ERROR"
+    statusCol := color.red
+else if gap < 0
+    statusTxt := "DANGER: LIQ BEFORE SL"
+    statusCol := color.red
+else if gap < requiredGap
+    statusTxt := "WARNING: BUFFER NOT MET"
+    statusCol := color.orange
+else if margin > accountBalance
+    statusTxt := "WARNING: MARGIN > BALANCE"
+    statusCol := color.orange
+else
+    statusTxt := "SAFE: SL HITS BEFORE LIQ"
+    statusCol := color.green
+
+// =====================================================
+// DASHBOARD
+// =====================================================
+
+var table dashboard = table.new(position.top_right, 2, 34, border_width=1, frame_width=1)
+
+addRow(array<string> n, array<string> v, string a, string b) =>
+    n.push(a)
+    v.push(b)
+
+if barstate.islast
+    table.clear(dashboard, 0, 0, 1, 33)
+    table.cell(dashboard, 0, 0, "POSITION CALCULATOR", text_color=color.white, bgcolor=color.blue)
+    table.cell(dashboard, 1, 0, na(entry) or not validDirection ? "-" : (isLong ? "LONG" : "SHORT"), text_color=color.white, bgcolor=isLong ? color.green : color.red)
+
+    names = array.new<string>()
+    vals = array.new<string>()
+
+    addRow(names, vals, "STATUS", statusTxt)
+
+    if ready and tierN > 0
+        addRow(names, vals, "Account Balance", fmtUSDT(accountBalance))
+        addRow(names, vals, "Risk", str.tostring(riskPctInput) + "% = " + fmtUSDT(riskBudget))
+        addRow(names, vals, "Entry / Stop", fmtPrice(entry) + " / " + fmtPrice(stop))
+        addRow(names, vals, "Position Notional", fmtUSDT(notional))
+        addRow(names, vals, "Quantity " + syminfo.basecurrency, fmtQty(quantity))
+        addRow(names, vals, "Risk Tier / Tier Max Lev", str.tostring(tierN) + " / " + str.tostring(tierMaxLev) + "x")
+        addRow(names, vals, "MMR Used", fmtPct(usedMMR) + (mmrMode == "Manual" ? " (manual)" : " (tier)"))
+        addRow(names, vals, "Max Safe Leverage", na(maxSafeLev) ? "NONE" : str.tostring(maxSafeLev) + "x")
+        addRow(names, vals, "Selected Leverage", na(selLev) ? "-" : str.tostring(selLev) + "x" + (levMode == "Manual" ? " (manual)" : " (auto)"))
+        if not na(selLev) and selLev > tierMaxLev
+            addRow(names, vals, "Tier Check", "LEV > TIER MAX (" + str.tostring(tierMaxLev) + "x)")
+        addRow(names, vals, "Required Margin", fmtUSDT(margin))
+        addRow(names, vals, "Opening Fee", fmtUSDT(openFee))
+        addRow(names, vals, "Net Margin After Open Fee", fmtUSDT(na(margin) ? na : margin - openFee))
+        addRow(names, vals, "Liquidation Price", fmtPrice(liq))
+        addRow(names, vals, "Stop-Liq Distance", fmtPrice(gap) + (na(gap) ? "" : " (" + str.tostring(gap / entry * 100, "0.00##") + "%)"))
+        addRow(names, vals, "Required Distance", fmtPrice(requiredGap))
+        addRow(names, vals, "Gross Stop Loss", fmtUSDT(grossLoss))
+        addRow(names, vals, "Closing Fee at Stop", fmtUSDT(stopCloseFee))
+        addRow(names, vals, "Net Stop Loss", fmtUSDT(netLoss))
+        addRow(names, vals, "Margin Remaining", fmtUSDT(remMargin))
+        if validTarget
+            addRow(names, vals, "Net Profit at Target", fmtUSDT(netProfit))
+            addRow(names, vals, "Net R:R", str.tostring(rr, "0.00"))
+        addRow(names, vals, "Liquidation Validation", na(validationDiff) ? "-" : str.tostring(validationDiff, "0.00000000"))
+        addRow(names, vals, "Stop Before Liquidation", na(gap) ? "-" : (gap >= requiredGap ? "YES" : "NO"))
+
+    int cnt = math.min(names.size(), 33)
+    for i = 0 to cnt - 1
+        table.cell(dashboard, 0, i + 1, names.get(i), text_color=color.white, bgcolor=color.new(color.gray, 65), text_halign=text.align_left)
+        table.cell(dashboard, 1, i + 1, vals.get(i), text_color=color.white, bgcolor=i == 0 ? statusCol : color.new(color.black, 15), text_halign=text.align_left)
+
+// =====================================================
+// POSITION DRAWING (TradingView position-tool look)
+// =====================================================
+
+var array<box> boxes = array.new<box>()
+var array<line> lines = array.new<line>()
+var array<label> labels = array.new<label>()
+
+clearDrawings() =>
+    for b in boxes
+        box.delete(b)
+    boxes.clear()
+    for l in lines
+        line.delete(l)
+    lines.clear()
+    for lb in labels
+        label.delete(lb)
+    labels.clear()
+
+drawLevel(int t1, int t2, float y, color c, string txt) =>
+    lines.push(line.new(t1, y, t2, y, xloc=xloc.bar_time, color=c, width=2))
+    labels.push(label.new(t2, y, txt, xloc=xloc.bar_time, style=label.style_label_left, color=c, textcolor=color.white, size=size.small))
+
+drawZone(int t1, int t2, float top, float bottom, color c, int transp) =>
+    boxes.push(box.new(t1, top, t2, bottom, xloc=xloc.bar_time, border_color=color.new(c, 100), bgcolor=color.new(c, transp)))
+
+if barstate.islast
+    clearDrawings()
+
+    if ready
+        int t1 = entryTime > 0 ? entryTime : time[math.min(boxBars, bar_index)]
+        int t2 = t1 + boxBars * timeframe.in_seconds() * 1000
+
+        // risk zone (entry -> stop)
+        drawZone(t1, t2, math.max(entry, stop), math.min(entry, stop), color.red, 80)
+
+        // profit zone (entry -> target)
+        if validTarget
+            drawZone(t1, t2, math.max(entry, target), math.min(entry, target), color.green, 80)
+
+        // liquidation zone (stop -> liq)
+        if not na(liq) and gap > 0
+            drawZone(t1, t2, math.max(stop, liq), math.min(stop, liq), color.orange, 85)
+
+        drawLevel(t1, t2, entry, color.blue, "Entry " + fmtPrice(entry))
+        drawLevel(t1, t2, stop, color.red, "SL " + fmtPrice(stop) + (na(netLoss) ? "" : "  -" + fmtUSDT(netLoss)))
+
+        if validTarget
+            drawLevel(t1, t2, target, color.green, "TP " + fmtPrice(target) + (na(netProfit) ? "" : "  +" + fmtUSDT(netProfit) + "  RR " + str.tostring(rr, "0.00")))
+
+        if not na(liq) and liq > 0
+            drawLevel(t1, t2, liq, gap < 0 ? color.maroon : color.orange, "LIQ " + fmtPrice(liq) + "  " + str.tostring(selLev) + "x")
+
+// =====================================================
+// ALERTS
+// =====================================================
+
+bool unsafe = not na(gap) and gap < requiredGap
+
+alertcondition(unsafe, "Unsafe Position", "Liquidation is too close to (or before) the stop loss.")
+alertcondition(not na(selLev) and selLev == 1, "Low Leverage", "Selected leverage is only 1x.")

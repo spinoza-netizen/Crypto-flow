@@ -56,6 +56,8 @@ html:root:root{--bg:#000;--pn:#050505;--tx:#e6e8ec;--mu:#8b93a3;--gr:rgba(255,25
 #pm,#lkP,#dmenu,#sg{background:#000;border:1px solid var(--ln)}#lkP button,#lkP input{background:#0a0a0a;border-color:var(--gr)}
 #btbar{display:none;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 8px;background:rgba(124,58,237,.18);border-bottom:1px solid var(--ln);font-size:12px}
 #btbar button:disabled{opacity:.4;cursor:default}
+#xpm{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:600px;max-width:96vw;max-height:88vh;overflow:auto;background:#000;border:1px solid var(--ln);border-radius:8px;padding:12px;z-index:40;display:none;box-shadow:0 8px 30px #000a}
+#xpm input,#xpm select{background:#000;color:var(--tx);border:1px solid var(--gr);border-radius:4px;padding:2px 6px}#xpm table{width:100%;border-collapse:collapse;font-size:12px}#xpm td,#xpm th{padding:2px 4px;border-top:1px solid var(--gr);text-align:left}
 </style></head><body>
 <div id="bar">
  <span id="sw"><input id="sym" placeholder="Search asset: btc, eth, sol ..." autocomplete="off"><div id="sg"></div></span><span class="sep"></span>
@@ -68,7 +70,7 @@ html:root:root{--bg:#000;--pn:#050505;--tx:#e6e8ec;--mu:#8b93a3;--gr:rgba(255,25
  <button id="bC">Connect</button><button id="bD">Demo</button><select id="dsp" title="Demo speed"><option value=1>×1<option value=10>×10<option value=60>×60</select><button id="bLive" style="display:none" title="Back to the live chart">Live</button><span id="st" class="mu"></span>
 </div>
 <div id="anbar"></div>
-<div id="btbar"></div>
+<div id="btbar"></div><div id="xpm"></div>
 <div id="main"><div id="cw"><button id="lkB" title="Chart look: background colour, grid">⚙</button><div id="lkP"></div><canvas id="cv"></canvas><div id="hint"></div></div><div id="g1" class="gut"></div>
 <div id="wl"><div id="wtabs"></div><div id="wtb"></div><div id="wmsg" class="mu" style="padding:0 8px;font-size:11px"></div><div id="wscroll"><table><thead><tr><th>Symbol<th>Last<th>24h<th>1h<th title="24h for Crypto Dominances, 1h for other lists">Chart<th></thead><tbody id="wbody"></tbody></table></div><div class="mu" style="font-size:11px;padding:4px 8px">* = less than 1 h of data recorded · click an asset to open its chart · click a badge to dismiss it</div></div>
 <div id="g2" class="gut"></div><div id="side"><div id="anDue"></div><h4>Support / Resistance <span class="mu">(re-arming 🔔)</span></h4><div id="lv"></div><h4>Ranges</h4><div id="zn"></div><h4>Oscillator levels</h4><div id="pl"></div><h4>Price alerts (one-shot, unlimited)</h4><div id="al"></div>
@@ -82,7 +84,7 @@ const TF=[['1',1],['5',5],['15',15],['60',60],['240',240],['D',1440],['W',10080]
 var BT=null,BTP=[],BTRES='';let MAX=300,FXD=null;const FXDEC={EURUSD:5,GBPUSD:5,USDJPY:3,USDCHF:5};const f=p=>Math.abs(p)>=1e12?(p/1e12).toFixed(3)+'T':Math.abs(p)>=1e9?(p/1e9).toFixed(2)+'B':p.toFixed(FXD!=null?FXD:p<.01?8:p<1?6:p<100?3:2),uid=()=>Math.random().toString(36).slice(2),nowT=()=>BT&&BT.cursor_t?BT.cursor_t:sym==='DEMO'&&VT?VT:Date.now();
 let data={},cur='15',view={n:80,off:0,man:null},tool=null,mouse=null,last=100,lastMin={t:0,v:0},ws=null,demo=null,G={},raf=0,S={lv:[],al:[]},sym='BTCUSDT',tok=0,hostI=0,wsI=0,SYMS=[],recent=[],tc=null,SM={},zp=null,PV={},BD={},LCWS=null,AudioCtx=null,rl=null,pz=[],POS=[],pcfg=null,hT=0,VT=0,DS=1,DSESS='',tpt=[],zpp=null;
 try{S=JSON.parse(localStorage.getItem('chartlite'))||S}catch(e){}
-S.zn=S.zn||[];S.pl=S.pl||[];S.sp=S.sp||[];S.dx=S.dx||[];S.dxCfg=Object.assign({col:'#f59e0b',w:2},S.dxCfg);S.spCfg=Object.assign({eq:10000,risk:1,rr:2,w:24},S.spCfg);S.vw=Object.assign({n:80,hist:300,closed:true,sig:true},S.vw);S.look=Object.assign({bg:'#000000',grid:'#4b5563',h:true,v:true},S.look);MAX=Math.max(100,Math.min(1000,+S.vw.hist||300));view.n=Math.max(10,+S.vw.n||80);S.lay=S.lay||{};S.lay.h=S.lay.h||{};S.cfg=Object.assign({tol:.1,rearm:.4},S.cfg);
+S.zn=S.zn||[];S.pl=S.pl||[];S.sp=S.sp||[];S.dx=S.dx||[];S.dxCfg=Object.assign({col:'#f59e0b',w:2},S.dxCfg);S.spCfg=Object.assign({eq:10000,risk:1,rr:2,w:24},S.spCfg);S.vw=Object.assign({n:80,hist:300,closed:true,sig:true},S.vw);S.look=Object.assign({bg:'#000000',grid:'#4b5563',h:true,v:true},S.look);S.rc=Object.assign({on:true,x:null,lm:'auto',lev:10,mm:'auto',mmr:.3,bf:''},S.rc);MAX=Math.max(100,Math.min(1000,+S.vw.hist||300));view.n=Math.max(10,+S.vw.n||80);S.lay=S.lay||{};S.lay.h=S.lay.h||{};S.cfg=Object.assign({tol:.1,rearm:.4},S.cfg);
 if(!S.ind||!Array.isArray(S.ind.list))S.ind={list:[]};S.ses=Object.assign({sy:1,tk:1,ln:1,ny:1,hk:0,fr:0},S.ses);
 try{sym=localStorage.getItem('cl_sym')||sym;recent=JSON.parse(localStorage.getItem('cl_rec'))||[]}catch(e){}
 /* deep link from the Strategies page:  /?sym=BTCUSDT&tf=15&t=<candle open time ms>  -> open that candle (history is downloaded when it is older than the loaded window) */
@@ -321,6 +323,91 @@ function syncSG(){clearTimeout(_sy);_sy=setTimeout(()=>{try{const s=new Set();((
  if(s.size)fetch(LCWB+'/api/strategy/assets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbols:[...s]})}).catch(()=>{})}catch(e){}},1500)}
 const closeOf=(t,tf)=>{if(tf==='M'){const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)}return t+TF.find(q=>q[0]===tf)[1]*6e4};
 const fmtCd=ms=>{const s=Math.floor(ms/1e3),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),p=n=>String(n).padStart(2,'0');return(d?d+'d ':'')+(d||h?p(h)+':':'')+p(m)+':'+p(s%60)};
+/* ================= Risk & leverage calculator (port of the Pine indicator "Position Leverage & Risk Calculator") =================
+   Position size is chosen so that the NET loss at the stop (price move + opening fee + closing fee) is exactly the risk you pick;
+   then the highest integer leverage whose liquidation price is still beyond the stop by the safety buffer is proposed.
+   Exchange numbers (fees, safety buffer, tier table = max leverage + maintenance margin rate by position value) live in the
+   journal DB (table exchanges, edit them with the gear button); Bitunix is the default profile. ISOLATED margin, closed-form liquidation. */
+const XP_FB={id:0,name:'Bitunix',fee_open:.0005,fee_close:.0005,safety_pct:.5,is_default:true,tiers:[[1e5,200,.003],[4e5,150,.004],[1e6,100,.005],[4e6,75,.0065],[1e7,50,.01],[2e7,25,.02],[3e7,20,.025],[5e7,10,.05],[8e7,5,.1],[1.2e8,2,.25],[2e8,1,.5]].map(([upto,max_lev,mmr])=>({upto,max_lev,mmr}))};
+let XP=[];
+async function loadXP(){try{const r=await jf('/api/journal/exchanges');if(Array.isArray(r)&&r.length)XP=r}catch(e){}if(!XP.length)XP=[XP_FB]}
+setTimeout(loadXP,800);
+const xpBy=id=>XP.find(x=>String(x.id)===String(id))||XP.find(x=>x.is_default)||XP[0]||XP_FB;
+function rcTier(P,n){const T=P.tiers;for(let i=0;i<T.length;i++)if(i===T.length-1?n<=T[i].upto:n<T[i].upto)return Object.assign({n:i+1},T[i]);return null}
+function rcLiq(L,qty,e,margin,openFee,mmr,fc){const den=qty*(L?1-mmr-fc:1+mmr+fc);if(!(den>0))return NaN;return L?(qty*e-margin+openFee)/den:(qty*e+margin-openFee)/den}
+/* o: {L, entry, stop, tps:[{price,pct}], risk ($ net loss at the stop), balance, levMode:'auto'|'manual', lev, mmrMode:'auto'|'manual', mmr (fraction), buffer (% of entry)} */
+function riskCalc(P,o){const r={},fo=P.fee_open,fc=P.fee_close,E=o.entry,S=o.stop,L=o.L;
+ if(!(E>0&&S>0&&E!==S&&o.risk>0)){r.status='SET ENTRY, STOP AND RISK';return r}
+ r.notional=o.risk/(Math.abs(E-S)/E+fo+(S/E)*fc);r.qty=r.notional/E;
+ r.tps=(o.tps||[]).map(g=>{const q=g.pct/100,net=r.qty*q*Math.abs(g.price-E)-r.notional*fo*q-r.qty*q*g.price*fc;return{price:g.price,pct:g.pct,net,r:net/o.risk,rr:Math.abs(g.price-E)/Math.abs(E-S)}});
+ r.plannedNet=r.tps.reduce((s,t)=>s+t.net,0);r.planned=r.plannedNet/o.risk;
+ const T=rcTier(P,r.notional);if(!T){r.status='NOTIONAL TOO LARGE';r.level='bad';return r}
+ r.tier=T.n;r.tierMax=T.max_lev;r.mmr=o.mmrMode==='manual'?o.mmr:T.mmr;r.needGap=E*(o.buffer==null?P.safety_pct:o.buffer)/100;
+ let safe=null;for(let lv=1;lv<=T.max_lev;lv++){const l=rcLiq(L,r.qty,E,r.notional/lv,r.notional*fo,r.mmr,fc);if(isFinite(l)&&(L?S-l:l-S)>=r.needGap)safe=lv}
+ r.maxSafe=safe;r.lev=o.levMode==='manual'?Math.max(1,Math.round(o.lev)||1):safe;
+ if(r.lev==null){r.status='NO SAFE LEVERAGE';r.level='bad';return r}
+ r.margin=r.notional/r.lev;r.openFee=r.notional*fo;r.liq=rcLiq(L,r.qty,E,r.margin,r.openFee,r.mmr,fc);
+ r.gap=L?S-r.liq:r.liq-S;r.grossLoss=r.qty*Math.abs(E-S);r.stopFee=r.qty*S*fc;r.netLoss=r.grossLoss+r.openFee+r.stopFee;r.remMargin=r.margin-r.netLoss;
+ const up=L?r.qty*(r.liq-E):r.qty*(E-r.liq);r.liqCheck=r.margin-r.openFee+up-(r.qty*r.liq*r.mmr+r.qty*r.liq*fc);   /* ~0 by construction */
+ if(!isFinite(r.liq)||!isFinite(r.gap)){r.status='LIQUIDATION CALC ERROR';r.level='bad'}
+ else if(r.gap<0){r.status='DANGER: LIQUIDATION BEFORE THE STOP';r.level='bad'}
+ else if(r.gap<r.needGap){r.status='WARNING: SAFETY BUFFER NOT MET';r.level='warn'}
+ else if(o.balance>0&&r.margin>o.balance){r.status='WARNING: MARGIN ABOVE BALANCE';r.level='warn'}
+ else if(r.lev>r.tierMax){r.status='WARNING: LEVERAGE ABOVE THE TIER MAX ('+r.tierMax+'x)';r.level='warn'}
+ else{r.status='SAFE: THE STOP HITS BEFORE LIQUIDATION';r.level='ok'}
+ return r}
+function rcOut(r,inp){const col={ok:'#16a34a',warn:'#d97706',bad:'#dc2626'}[r.level||'warn'],$$=v=>v==null||!isFinite(v)?'—':'$'+(+v).toFixed(2),row=(a,b)=>`<div style="display:flex;justify-content:space-between;gap:8px"><span class=mu>${a}</span><span>${b}</span></div>`;
+ let h=`<div style="padding:3px 6px;border-radius:4px;background:${col};color:#fff;font-weight:700;margin-bottom:3px">${esc(r.status)}</div>`;
+ if(r.notional==null||r.tier==null)return r.notional==null?`<span style="color:#f59e0b">${esc(r.status)}</span>`:h+row('Position value',$$(r.notional));
+ if(r.lev==null)return h+row('Position value',$$(r.notional))+row('Tier / max leverage','T'+r.tier+' / '+r.tierMax+'x');
+ h+=row('Quantity',r.qty.toPrecision(6))+row('Position value',$$(r.notional))+row('Leverage',r.lev+'x <span class=mu>(max safe '+(r.maxSafe==null?'none':r.maxSafe+'x')+' · tier max '+r.tierMax+'x)</span>')+row('Margin',$$(r.margin))+row('Opening fee',$$(r.openFee))
+  +row('Liquidation price','<b style="color:#f59e0b">'+(isFinite(r.liq)?f(r.liq):'—')+'</b>')+row('Stop → liquidation',(isFinite(r.gap)?f(Math.abs(r.gap))+' ('+(r.gap/inp.entry*100).toFixed(2)+'% · need '+(r.needGap/inp.entry*100).toFixed(2)+'%)':'—'))+row('Maintenance margin rate',(r.mmr*100).toFixed(2)+'%')
+  +row('Net loss at the stop','<b>'+$$(r.netLoss)+'</b> <span class=mu>(move '+$$(r.grossLoss)+' + fees '+$$(r.openFee+r.stopFee)+')</span>')+row('Margin left after the stop',$$(r.remMargin));
+ (r.tps||[]).forEach((t,i)=>{h+=row('TP'+(i+1)+' '+t.pct+'% @ '+f(t.price),'R:R '+t.rr.toFixed(2)+' · <span style="color:#22c55e">'+(t.net>=0?'+':'−')+$$(Math.abs(t.net))+'</span> <span class=mu>('+(t.r>=0?'+':'')+t.r.toFixed(2)+'R of the risk)</span>')});
+ if((r.tps||[]).length>1)h+=row('Planned total (net of fees)','<b>'+(r.planned>=0?'+':'')+r.planned.toFixed(2)+'R</b> · '+$$(r.plannedNet));
+ return h}
+function rcLine(rc,E,S2,rk){return rc.notional==null?'':`Qty <b>${rc.qty.toPrecision(5)}</b> · position $${rc.notional.toFixed(0)} · risk ${(Math.abs(E-S2)/E*100).toFixed(2)}% of price · ${rc.lev!=null?'planned <b>'+rc.planned.toFixed(2)+'R</b> net of fees · win +$'+rc.plannedNet.toFixed(2)+' / lose −$'+rk.toFixed(2):'<span style="color:#ef4444">'+esc(rc.status)+'</span>'}`}
+/* the calculator block inside an order form: cfg = {exchange: () => account exchange name (preselects a profile), onChange} */
+function rcMount(host,cfg){const R=S.rc,exOf=()=>{const n=String((cfg.exchange&&cfg.exchange())||'').toLowerCase();return XP.find(x=>x.name.toLowerCase()===n)};
+ if(R.x==null||!XP.some(x=>String(x.id)===String(R.x)))R.x=(exOf()||XP.find(x=>x.is_default)||XP[0]).id;
+ host.innerHTML=`<div class=it><label style="display:flex;gap:6px;align-items:center"><input type=checkbox id=rcOn style="width:auto"${R.on?' checked':''}> Risk &amp; leverage calculator</label><span style="display:flex;gap:4px"><select id=rcX style="width:auto"></select><button id=rcE title="Edit exchanges: fees, safety buffer, tier table">⚙</button></span></div>
+ <div id=rcP${R.on?'':' style="display:none"'}><div class=it><span>Leverage</span><span style="display:flex;gap:4px"><select id=rcLm style="width:auto"><option value=auto>Auto (max safe)</option><option value=manual>Manual</option></select><input id=rcLv type=number min=1 step=1 style="width:62px"></span></div>
+  <div class=it><span>Maintenance margin</span><span style="display:flex;gap:4px"><select id=rcMm style="width:auto"><option value=auto>Auto (tier table)</option><option value=manual>Manual %</option></select><input id=rcMv type=number step=any style="width:62px"></span></div>
+  <div class=it><span>Safety buffer % of entry</span><input id=rcBf type=number step=any style="width:80px" placeholder="profile"></div><div id=rcO style="font-size:11.5px;margin:4px 0"></div></div>`;
+ const fillX=()=>{$('rcX').innerHTML=XP.map(x=>`<option value="${x.id}"${String(x.id)===String(R.x)?' selected':''}>${esc(x.name)}</option>`).join('')};
+ const fillV=()=>{$('rcLm').value=R.lm;$('rcLv').value=R.lev;$('rcLv').disabled=R.lm!=='manual';$('rcMm').value=R.mm;$('rcMv').value=R.mmr;$('rcMv').disabled=R.mm!=='manual';$('rcBf').value=R.bf==null?'':R.bf};fillX();fillV();
+ const prof=()=>xpBy(R.x);
+ host.onchange=e=>{const t=e.target.id;if(t==='rcOn'){R.on=e.target.checked;$('rcP').style.display=R.on?'':'none'}else if(t==='rcX')R.x=e.target.value;else if(t==='rcLm')R.lm=e.target.value;else if(t==='rcMm')R.mm=e.target.value;else return;fillV();save();cfg.onChange()};
+ host.oninput=e=>{const t=e.target.id;if(t==='rcLv')R.lev=Math.max(1,Math.round(+e.target.value)||1);else if(t==='rcMv')R.mmr=+e.target.value;else if(t==='rcBf')R.bf=e.target.value===''?'':+e.target.value;else return;save();cfg.onChange();e.stopPropagation()};
+ host.onclick=e=>{if(e.target.id==='rcE'){e.stopPropagation();xpEditor(()=>{fillX();cfg.onChange()})}};
+ return{on:()=>!!R.on,prof,calc(inp){const P=prof();return riskCalc(P,Object.assign({levMode:R.lm,lev:R.lev,mmrMode:R.mm,mmr:(+R.mmr||0)/100,buffer:R.bf===''||R.bf==null?P.safety_pct:+R.bf},inp))},show(r,inp){const o=$('rcO');if(o)o.innerHTML=r?rcOut(r,inp):''}}}
+/* exchange profile editor (own overlay #xpm so the order form stays open) */
+function xpEditor(done){const M=$('xpm');M.style.display='block';let id=(XP.find(x=>x.is_default)||XP[0]).id,W=null;
+ const load=()=>{const P=xpBy(id);W={name:P.name,fo:+(P.fee_open*100).toFixed(6),fc:+(P.fee_close*100).toFixed(6),sf:P.safety_pct,tiers:P.tiers.map(t=>({upto:t.upto,max_lev:t.max_lev,mmr:+(t.mmr*100).toFixed(6)}))}};
+ const draw=()=>{M.innerHTML=`<h4 style="margin:0 0 6px">⚙ Exchange profiles</h4><div class=it><select id=xpS style="flex:1">${XP.map(x=>`<option value="${x.id}"${String(x.id)===String(id)?' selected':''}>${esc(x.name)}${x.is_default?' (default)':''}</option>`).join('')}</select><button id=xpN>New</button><button id=xpC>Duplicate</button><button id=xpD>Delete</button></div>
+  <div class=it><span>Name</span><input id=xpNm value="${esc(W.name)}" style="width:200px"></div><div class=it><span>Opening fee %</span><input id=xpFo type=number step=any value="${W.fo}" style="width:110px"></div><div class=it><span>Closing fee %</span><input id=xpFc type=number step=any value="${W.fc}" style="width:110px"></div>
+  <div class=it><span>Safety buffer % of entry (liquidation must be this far beyond the stop)</span><input id=xpSf type=number step=any value="${W.sf}" style="width:110px"></div>
+  <div class=mu style="margin:6px 0 2px">Tier table: the first row whose "up to" is above the position value gives the maximum leverage and the maintenance margin rate (MMR).</div>
+  <table><tr><th>Position value up to $<th>Max leverage<th>MMR %<th></tr>${W.tiers.map((t,i)=>`<tr><td><input data-i=${i} data-f=upto type=number step=any value="${t.upto}" style="width:130px"><td><input data-i=${i} data-f=max_lev type=number value="${t.max_lev}" style="width:70px"><td><input data-i=${i} data-f=mmr type=number step=any value="${t.mmr}" style="width:80px"><td><button data-rm=${i}>✕</button></tr>`).join('')}</table><button id=xpA style="margin:4px 0">+ tier</button>
+  <div class=it style="margin-top:8px"><button id=xpSv>Save</button><button id=xpDf>Make default</button><button id=xpRs title="Back to the built-in Bitunix numbers">Reset to Bitunix numbers</button><button id=xpX>Close</button></div><div id=xpMsg class=mu></div>`};
+ const reload=async(keep)=>{await loadXP();if(!keep&&!XP.some(x=>String(x.id)===String(id)))id=XP[0].id;load();draw();done&&done()};
+ const say=t=>{const e=$('xpMsg');if(e)e.textContent=t};
+ M.oninput=e=>{const t=e.target;if(t.dataset.f){W.tiers[+t.dataset.i][t.dataset.f]=+t.value}else if(t.id==='xpNm')W.name=t.value;else if(t.id==='xpFo')W.fo=+t.value;else if(t.id==='xpFc')W.fc=+t.value;else if(t.id==='xpSf')W.sf=+t.value};
+ M.onchange=e=>{if(e.target.id==='xpS'){id=e.target.value;load();draw()}};
+ M.onclick=async e=>{const t=e.target,i=t.id;try{
+  if(t.dataset.rm!=null){W.tiers.splice(+t.dataset.rm,1);draw()}else if(i==='xpA'){const L=W.tiers[W.tiers.length-1]||{upto:1e5,max_lev:10,mmr:1};W.tiers.push({upto:L.upto*2,max_lev:Math.max(1,Math.round(L.max_lev/2)),mmr:L.mmr*2});draw()}
+  else if(i==='xpSv'){await jf('/api/journal/exchanges/'+id,'PATCH',{name:W.name,fee_open:W.fo/100,fee_close:W.fc/100,safety_pct:W.sf,tiers:W.tiers.map(x=>({upto:+x.upto,max_lev:+x.max_lev,mmr:+x.mmr/100}))});await reload(true);say('Saved')}
+  else if(i==='xpDf'){await jf('/api/journal/exchanges/'+id,'PATCH',{is_default:true});await reload(true);say('Default exchange changed')}
+  else if(i==='xpRs'){if(confirm('Reset this profile to the built-in Bitunix numbers (fees, safety buffer, tier table)?')){await jf('/api/journal/exchanges/'+id+'/reset','POST');await reload(true);say('Reset')}}
+  else if(i==='xpN'||i==='xpC'){const nm=prompt('Name of the new exchange:',i==='xpC'?W.name+' copy':'');if(!nm)return;const r=await jf('/api/journal/exchanges','POST',{name:nm,copy_from:id});id=r.id;await reload(true);say('Created - now edit its numbers')}
+  else if(i==='xpD'){if(confirm('Delete this exchange profile? Positions keep the numbers they were opened with.')){await jf('/api/journal/exchanges/'+id,'DELETE');await reload(false)}}
+  else if(i==='xpX'){M.style.display='none'}}catch(err){say('⚠ '+err.message)}};
+ load();draw()}
+/* net-of-fee fills: closing `pct`% of the ORIGINAL size at `price` pays its share of the opening fee and the closing fee */
+function fillFees(q,price,pct){const f=pct/100;return (q.fee_open_rate||0)*q.size*q.entry*f+(q.fee_close_rate||0)*q.size*price*f}
+function fillNet(q,price,pct){if(!q.size)return null;const L=q.side==='long';return (L?price-q.entry:q.entry-price)*q.size*pct/100-fillFees(q,price,pct)}
+/* chart image saved with the position (entry when it opens / fills, exit when it closes) */
+async function shot(kind,pid){try{sched();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const url=$('cv').toDataURL('image/jpeg',.7);if(typeof url!=='string'||url.length>1.2e6)return;await jf('/api/journal/positions/'+pid+'/shot','POST',{kind,data:url})}catch(e){}}
 /* ================= Manual backtest (bar replay). All trading logic lives on the server (backtest_api.py, see BACKTEST_API.md);
    the chart only shows what the server returns. Rules: never show a date, never compute P&L from prices, never scan these positions here. ================= */
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -376,19 +463,21 @@ function btPosForm(cfg,arr){const L=cfg.side==='long',T=cfg.type,g=k=>(arr.find(
  m.innerHTML=`<h4 style="margin:0 0 4px">🧪 ${L?'🟢 LONG':'🔴 SHORT'} · BACKTEST · <span style="color:#f59e0b">${esc(NAME[cur]||cur)}</span> · ${T.toUpperCase()}</h4>`+
   (T==='market'?`<div class=it><span>Entry (market)</span><b>${f(cp())}</b></div>`:`<div class=it><span>Entry</span><input id=pE type=number step=any value=${g('entry')}></div>`)+
   `<div class=it><span>Stop-loss</span><input id=pS type=number step=any value=${g('stop')}></div><div id=pTs style="margin:2px 0"></div>
-  <div class=it><span>Risk % of balance</span><input id=pR type=number step=any value=${BT.risk||1}></div>
+  <div class=it><span>Risk % of balance</span><input id=pR type=number step=any value=${BT.risk||1}></div><div id=rcB style="margin:4px 0"></div>
   <div class=it><span>Break-even after (R)</span><input id=pBE type=number step=any placeholder="off (e.g. 1)"></div><div id=pRR class=mu style="font-size:11px;margin:3px 0"></div>
   <div class=it><span>Strategy</span><input id=pSt list=btst value="${esc(BT.strat||'')}"></div><datalist id=btst>${known.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
   <div class=it><span>Emotion</span><select id=pEm>${emoOpt('Calm')}</select></div><div class=it><span>Tags</span><input id=pTg placeholder="comma separated"></div>
   <textarea id=pN rows=2 placeholder="Why this trade? (entry reason)"></textarea><div class=it><button id=pOK>Place order</button><button id=pX>Cancel</button></div>`;
  const v=id=>+$(id).value,E=()=>T==='market'?cp():v('pE');
  const TGE=tgEd($('pTs'),{L,max:6,rows:[{price:g('target'),pct:100}],getE:E,getS:()=>v('pS'),onChange:()=>upd()});
+ const RC=rcMount($('rcB'),{onChange:()=>upd()});
  const check=()=>{const e=E(),s=v('pS'),tgs=TGE.get();return{e,s,tgs,msg:chk(L,T,cp(),e,s,tgs[0].price)||tgMsg(L,e,tgs)}};
- const upd=()=>{const c=check();TGE.refresh();const wR=c.tgs.reduce((q,t)=>q+t.pct/100*Math.abs(t.price-c.e)/Math.abs(c.e-c.s),0);
-  $('pRR').innerHTML=c.msg?`<span style="color:#ef4444">${esc(c.msg)}</span>`:`Risk ${(Math.abs(c.e-c.s)/c.e*100).toFixed(2)}% of price · planned <b>${wR.toFixed(2)}R</b> · risk ≈ $${((BT.balance||0)*(v('pR')||0)/100).toFixed(2)}`};
+ const upd=()=>{const c=check();TGE.refresh();const rk=(BT.balance||0)*(v('pR')||0)/100,rc=RC.on()&&!c.msg?RC.calc({L,entry:c.e,stop:c.s,tps:c.tgs,risk:rk,balance:BT.balance||0}):null;RC.show(rc,{entry:c.e,balance:BT.balance||0});const wR=c.tgs.reduce((q,t)=>q+t.pct/100*Math.abs(t.price-c.e)/Math.abs(c.e-c.s),0);
+  $('pRR').innerHTML=rc?rcLine(rc,c.e,c.s,rk):c.msg?`<span style="color:#ef4444">${esc(c.msg)}</span>`:`Risk ${(Math.abs(c.e-c.s)/c.e*100).toFixed(2)}% of price · planned <b>${wR.toFixed(2)}R</b> · risk ≈ $${((BT.balance||0)*(v('pR')||0)/100).toFixed(2)}`};
  m.oninput=upd;upd();$('pX').onclick=()=>{m.style.display='none'};
  $('pOK').onclick=async()=>{const c=check();if(c.msg){toast(c.msg,'y');return}
-  const body={side:cfg.side,order_type:T,price:T==='market'?null:c.e,stop:c.s,targets:c.tgs.map(t=>({price:t.price,pct:t.pct})),risk_pct:v('pR')||1,tf:cur,strategy:$('pSt').value.trim(),tags:$('pTg').value.split(',').map(x=>x.trim()).filter(Boolean),emotion:$('pEm').value,entry_reason:$('pN').value,note:''},be=v('pBE');if(be>0)body.be_r=be;
+  const rcr=RC.on()?RC.calc({L,entry:c.e,stop:c.s,tps:c.tgs,risk:(BT.balance||0)*(v('pR')||0)/100,balance:BT.balance||0}):null;if(rcr&&(rcr.lev==null||rcr.level==='bad')){toast(rcr.status,'y');return}
+  const body={side:cfg.side,order_type:T,price:T==='market'?null:c.e,stop:c.s,targets:c.tgs.map(t=>({price:t.price,pct:t.pct})),risk_pct:v('pR')||1,tf:cur,strategy:$('pSt').value.trim(),tags:$('pTg').value.split(',').map(x=>x.trim()).filter(Boolean),emotion:$('pEm').value,entry_reason:$('pN').value,note:''},be=v('pBE');if(be>0)body.be_r=be;if(rcr){body.qty=rcr.qty;delete body.risk_pct}
   try{$('pOK').disabled=true;const r=await btApi('POST','/sessions/'+BT.id+'/positions',body);BT.risk=body.risk_pct;BT.strat=body.strategy;btPut(r.position);if(r.balance!=null)BT.balance=r.balance;(r.events||[]).forEach(btEvent);m.style.display='none';if(tool==='long'||tool==='short')setTool(null);await btRefresh()}
   catch(err){toast('Backtest: '+err.message,'y');$('pOK').disabled=false}}}
 async function btDialog(){const m=$('pm');m.style.display='block';m.oninput=m.onclick=null;m.innerHTML='<h4 style="margin:0 0 4px">🧪 Manual backtest</h4><div class=mu>Loading...</div>';
@@ -534,6 +623,7 @@ function draw(){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1
  POS.concat(BT?BTP:[]).filter(p=>p.symbol===sym&&(p.status==='open'||p.status==='pending')).forEach(p=>{const unl=PUNL.has(p.id),pend=p.status==='pending',xa=Math.max(0,X3(pend?p.placed_time:p.entry_time)),yE=Y(p.entry),yT=Y(p.target),yS=Y(p.stop),cp=price(sym),Lg=p.side==='long',pl=!pend&&cp>0?(Lg?cp/p.entry-1:p.entry/cp-1)*100:null,rk=Math.abs(p.entry-(p.stop_initial||p.stop))/p.entry*100,sg=Lg?1:-1;
   clip(()=>{x.globalAlpha=pend?.09:.17;x.fillStyle=up;x.fillRect(xa,Math.min(yE,yT),cw-xa,Math.abs(yT-yE));x.fillStyle=dn;x.fillRect(xa,Math.min(yE,yS),cw-xa,Math.abs(yS-yE));x.globalAlpha=1;if(unl){const y1=Math.min(yE,yT,yS)-4,hh=Math.max(yE,yT,yS)+4-y1;x.save();x.shadowColor='rgba(255,255,255,.9)';x.shadowBlur=14;x.fillStyle='rgba(255,255,255,.16)';x.fillRect(xa,y1,cw-xa,hh);x.restore();x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=1.5;x.strokeRect(xa,y1,cw-xa,hh);x.lineWidth=1}x.strokeStyle=C('--tx');x.setLineDash(pend?[6,4]:[]);x.beginPath();x.moveTo(xa,yE);x.lineTo(cw,yE);x.stroke();x.setLineDash([]);x.fillStyle=C('--tx');x.textAlign='left';
    x.fillText(pend?'PENDING '+(p.order_type==='limit'?'LIMIT ':'STOP ')+(Lg?'BUY':'SELL'):(Lg?'LONG ':'SHORT ')+(pl==null?'':(pl>=0?'+':'')+pl.toFixed(2)+'%  '+(pl/rk).toFixed(2)+'R'),xa+6,yE-4);x.font='10px monospace';x.fillText(unl?'🔓 editing - drag the lines, double-click (or Esc) to lock':'🔒 locked - double-click to edit',xa+6,yE+(sg>0?13:-15));x.font='11px monospace'});
+  if(p.liq_price>0){const yL=Y(p.liq_price);clip(()=>{x.strokeStyle='#f59e0b';x.lineWidth=1;x.setLineDash([2,4]);x.beginPath();x.moveTo(xa,yL);x.lineTo(cw,yL);x.stroke();x.setLineDash([])});tag(yL,'LIQ '+f(p.liq_price)+(p.leverage?' '+p.leverage+'x':''),'#f59e0b')}
   if(p.targets&&p.targets.length)clip(()=>{p.targets.forEach((g,i)=>{const yi=Y(g.price),hit=g.hit_t!=null,xh=hit?Math.max(xa,X3(g.hit_t)):cw;x.strokeStyle=hit?'#6b7280':up;x.lineWidth=1;x.setLineDash(hit?[]:[5,4]);x.beginPath();x.moveTo(xa,yi);x.lineTo(xh,yi);x.stroke();if(hit){x.fillStyle='#6b7280';x.beginPath();x.arc(xh,yi,3.5,0,7);x.fill()}});x.setLineDash([])});
   G.pz.push({id:p.id,x1:xa,y1:Math.min(yE,yT,yS)-5,y2:Math.max(yE,yT,yS)+5});
   const tp=(k,y,col,lab)=>{tag(y,lab,col);if(unl)G.pl.push({id:p.id,k,y})};
@@ -971,20 +1061,22 @@ async function posForm(cfg,arr){if(BT){btPosForm(cfg,arr);return}const sg=SIGMOD
  <div class=it><span>Entry ${T==='market'?'(market, live)':'(order price)'}</span><input id=pE type=number step=any value=${en0} ${T==='market'?'disabled':''}></div><div class=it><span>Stop-loss</span><input id=pS type=number step=any value=${g('stop')}></div><div id=pTs style="margin:2px 0"></div>
  <div class=it style="margin-top:6px"><span>Account</span><select id=pA>${accs.map(a=>`<option value=${a.id}>${esc(a.name)}${a.exchange?' · '+esc(a.exchange):''}`).join('')}</select></div><div class=mu style="margin:2px 0">Account equity <b id=pQ></b> <span style="font-size:10px">${demoM?'(virtual demo account)':'(deposits − withdrawals + realized P&L)'}</span></div>
  <div class=it><span>Risk % of equity</span><input id=pR type=number step=any min=0 value=1></div><div style="display:flex;gap:4px;margin:2px 0">${[.25,.33,.5,1,2].map(v=>`<button data-r=${v} style="flex:1">${v}%</button>`).join('')}</div>
- <div class=it><span>Risk amount $</span><input id=pD type=number step=any></div><div id=pRR style="margin:4px 0;font-size:12px"></div>
+ <div class=it><span>Risk amount $</span><input id=pD type=number step=any></div><div id=rcB style="margin:4px 0"></div><div id=pRR style="margin:4px 0;font-size:12px"></div>
  ${demoM?'':`<div class=it style="margin-top:6px"><span>Forward test of</span><select id=pF${sg?' disabled':''}>${sg?'':'<option value="">- no, a real trade -</option>'}${FWDL.filter(z=>!sg||z[0]==='g_me').map(z=>`<option value=${z[0]}>${esc(z[1])}</option>`).join('')}</select></div><div id=pFh class=mu style="font-size:10px;margin:1px 0"></div>`}
- <div class=it><span>Emotion</span><select id=pEm>${emoOpt('Calm')}</select></div><textarea id=pN rows=2 placeholder="Why this trade? (note)"></textarea><input id=pTg placeholder="tags: breakout, london ..." style="margin-top:4px"><div class=it style="margin-top:6px"><button id=pOK>${T==='market'?'Open position':'Place order'}</button><button id=pX>Cancel</button></div>`;
+ <div class=it><span>Strategy</span><select id=pStg><option value="">- none -</option>${FWDL.map(z=>`<option value="${esc(z[1])}">${esc(z[1])}</option>`).join('')}</select></div><div class=it><span>Emotion</span><select id=pEm>${emoOpt('Calm')}</select></div><textarea id=pN rows=2 placeholder="Why this trade? (note)"></textarea><input id=pTg placeholder="tags: breakout, london ..." style="margin-top:4px"><div class=it style="margin-top:6px"><button id=pOK>${T==='market'?'Open position':'Place order'}</button><button id=pX>Cancel</button></div>`;
  const v=id=>+$(id).value,cp=()=>price(sym);let src='r';
+ const RC=rcMount($('rcB'),{exchange:()=>(accs.find(a=>a.id==$('pA').value)||{}).exchange,onChange:()=>upd()});
  const TGE=tgEd($('pTs'),{L,max:6,rows:[{price:g('target'),pct:100}],getE:()=>T==='market'?cp():v('pE'),getS:()=>v('pS'),onChange:()=>upd()});
  const fw=()=>{const e=$('pF');return e?e.value:''};
  const upd=()=>{if($('pFh'))$('pFh').innerHTML=fw()?'<b style="color:#f59e0b">FORWARD TEST ('+esc(fwdName(fw()))+')</b> - uses its own virtual wallet'+(fwA()?' ($'+(+fwA().total_assets).toFixed(2)+')':' (not found - restart main.py)')+'; your real accounts are not touched. Saved under Strategies &rsaquo; Forward test.':'';$('pQ').textContent='$'+eqOf().toFixed(2);const E=T==='market'?cp():v('pE'),S2=v('pS'),tgs=TGE.get(),T2=tgs[0].price;TGE.refresh();if(src==='r')$('pD').value=(eqOf()*v('pR')/100).toFixed(2);else $('pR').value=(v('pD')/eqOf()*100).toFixed(2);
-  const rk=v('pD'),sz=rk/Math.abs(E-S2),nt=sz*E,msg=chk(L,T,cp(),E,S2,T2)||tgMsg(L,E,tgs),wR=tgs.reduce((s,g)=>s+g.pct/100*Math.abs(g.price-E)/Math.abs(E-S2),0),alloc=tgs.reduce((s,g)=>s+g.pct,0);
-  $('pRR').innerHTML=msg?`<span style="color:#ef4444">⚠ ${msg}</span>`:`Size <b>${isFinite(sz)?sz.toPrecision(5):'—'}</b> units · Notional $${nt.toFixed(0)} · Leverage ${(nt/eqOf()).toFixed(2)}×<br>Risk ${(Math.abs(E-S2)/E*100).toFixed(2)}% of price · Reward ${(Math.abs(tgs[tgs.length-1].price-E)/E*100).toFixed(2)}% to the last target · <b>planned ${wR.toFixed(2)}R</b>${tgs.length>1?' ('+alloc.toFixed(0)+'% allocated)':''} · win +$${(rk*wR).toFixed(2)} / lose −$${rk.toFixed(2)}`+(v('pR')>2?'<br><span style="color:#f59e0b">High risk per trade (&gt; 2%)</span>':'')};
+  const rk=v('pD'),sz=rk/Math.abs(E-S2),nt=sz*E,msg=chk(L,T,cp(),E,S2,T2)||tgMsg(L,E,tgs),wR=tgs.reduce((s,g)=>s+g.pct/100*Math.abs(g.price-E)/Math.abs(E-S2),0),alloc=tgs.reduce((s,g)=>s+g.pct,0),rc=RC.on()&&!msg?RC.calc({L,entry:E,stop:S2,tps:tgs,risk:rk,balance:eqOf()}):null;RC.show(rc,{entry:E,balance:eqOf()});
+  const oldTxt=msg?`<span style="color:#ef4444">⚠ ${msg}</span>`:`Size <b>${isFinite(sz)?sz.toPrecision(5):'—'}</b> units · Notional $${nt.toFixed(0)} · Leverage ${(nt/eqOf()).toFixed(2)}×<br>Risk ${(Math.abs(E-S2)/E*100).toFixed(2)}% of price · Reward ${(Math.abs(tgs[tgs.length-1].price-E)/E*100).toFixed(2)}% to the last target · <b>planned ${wR.toFixed(2)}R</b>${tgs.length>1?' ('+alloc.toFixed(0)+'% allocated)':''} · win +$${(rk*wR).toFixed(2)} / lose −$${rk.toFixed(2)}`+(v('pR')>2?'<br><span style="color:#f59e0b">High risk per trade (&gt; 2%)</span>':'');$('pRR').innerHTML=rc?rcLine(rc,E,S2,rk):oldTxt};
  m.oninput=e=>{src=e.target.id==='pD'?'d':'r';upd()};m.onclick=e=>{if(e.target.dataset.r){$('pR').value=e.target.dataset.r;src='r';upd()}};upd();
  $('pX').onclick=()=>{SIGMODE=false;m.style.display='none'};
  $('pOK').onclick=async()=>{const E=T==='market'?cp():v('pE'),S2=v('pS'),tgs=TGE.get(),T2=tgs[0].price,msg=chk(L,T,cp(),E,S2,T2)||tgMsg(L,E,tgs),rk=v('pD');if(msg){toast(msg,'y');return}if(!(rk>0)){toast('Enter a risk % above 0','y');return}
-  try{if(fw()&&!fwA()){toast('Forward wallet for '+fwdName(fw())+' not found - restart main.py (journal update)','y');return}const mk=T==='market',now=nowT(),row=await jf('/api/journal/positions','POST',{symbol:sym,side:cfg.side,order_type:T,tf:cur,entry:E,stop:S2,stop_initial:S2,target:tgs[tgs.length-1].price,targets:tgs.map(g=>({price:g.price,pct:g.pct,r:+(Math.abs(g.price-E)/Math.abs(E-S2)).toFixed(2)})),size:rk/Math.abs(E-S2),risk_pct:v('pR'),risk_amount:rk,equity_at_entry:eqOf(),account_id:fw()?(fwA()||{}).id:+$('pA').value,mode:demoM?'demo':(fw()?'forward':'real'),fwd_strategy:fw()||null,session:demoM?DSESS:null,status:mk?'open':'pending',placed_time:now,entry_time:mk?now:null,emotion_entry:$('pEm').value,note_entry:$('pN').value,tags:[sg?'signal':'',sg&&AN&&AN.symbol===sym?'an:'+AN.id:'',$('pTg').value].filter(Boolean).join(', ')});
-   POS.push(row);row._chk=Math.floor(now/6e4)*6e4+6e4;SIGMODE=false;m.style.display='none';renderPos();sched();toast((fw()?`[Forward test ${fwdName(fw())}] `:'')+(mk?`Position #${row.id} opened @ ${f(E)}`:`Order #${row.id} placed — waiting for ${f(E)}`),'g')}catch(er){toast('Journal server offline — start main.py ('+er.message+')','y')}}}
+  const rc=RC.on()?RC.calc({L,entry:E,stop:S2,tps:tgs,risk:rk,balance:eqOf()}):null;if(rc&&(rc.lev==null||rc.level==='bad')){toast(rc.status,'y');return}
+  try{if(fw()&&!fwA()){toast('Forward wallet for '+fwdName(fw())+' not found - restart main.py (journal update)','y');return}const mk=T==='market',now=nowT(),row=await jf('/api/journal/positions','POST',{symbol:sym,side:cfg.side,order_type:T,tf:cur,entry:E,stop:S2,stop_initial:S2,target:tgs[tgs.length-1].price,targets:tgs.map(g=>({price:g.price,pct:g.pct,r:+(Math.abs(g.price-E)/Math.abs(E-S2)).toFixed(2)})),size:rc?rc.qty:rk/Math.abs(E-S2),risk_pct:v('pR'),risk_amount:rk,equity_at_entry:eqOf(),strategy:fw()?fwdName(fw()):($('pStg').value||null),entry_type:T[0].toUpperCase()+T.slice(1),...(rc?{exchange:RC.prof().name,leverage:rc.lev,margin:rc.margin,liq_price:isFinite(rc.liq)?rc.liq:null,fee_open_rate:RC.prof().fee_open,fee_close_rate:RC.prof().fee_close}:{}),account_id:fw()?(fwA()||{}).id:+$('pA').value,mode:demoM?'demo':(fw()?'forward':'real'),fwd_strategy:fw()||null,session:demoM?DSESS:null,status:mk?'open':'pending',placed_time:now,entry_time:mk?now:null,emotion_entry:$('pEm').value,note_entry:$('pN').value,tags:[sg?'signal':'',sg&&AN&&AN.symbol===sym?'an:'+AN.id:'',$('pTg').value].filter(Boolean).join(', ')});
+   POS.push(row);row._chk=Math.floor(now/6e4)*6e4+6e4;SIGMODE=false;m.style.display='none';renderPos();sched();shot('entry',row.id);toast((fw()?`[Forward test ${fwdName(fw())}] `:'')+(mk?`Position #${row.id} opened @ ${f(E)}`:`Order #${row.id} placed — waiting for ${f(E)}`),'g')}catch(er){toast('Journal server offline — start main.py ('+er.message+')','y')}}}
 function editPos(id,exit){const p=POS.find(q=>q.id===id);if(!p)return;const m=$('pm'),pend=p.status==='pending';m.style.display='block';m.oninput=m.onclick=null;
  m.innerHTML=`<h4 style="margin:0 0 6px">${exit?'Exit review':'Edit'} · ${p.side.toUpperCase()} ${fmtSym(p.symbol)}</h4>`+(exit?'':`${pend?`<div class=it><span>Entry</span><input id=eP type=number step=any value=${p.entry}></div>`:''}<div class=it><span>Stop-loss</span><input id=eS type=number step=any value=${p.stop}></div><div id=eTs style="margin:2px 0"></div><div class=it><button id=eBE title="Move the stop-loss to the entry price">Stop → entry</button></div>`)+`<div class=it><span>Emotion</span><select id=eEm>${emoOpt(exit?p.emotion_exit:p.emotion_entry)}</select></div><textarea id=eN rows=4 placeholder="${exit?'How did it go? What did you learn?':'Note'}">${esc(exit?p.note_exit||'':p.note_entry||'')}</textarea><div class=it style="margin-top:6px"><button id=eOK>Save</button><button id=eX>Close</button></div>`;
  $('eX').onclick=()=>{m.style.display='none'};
@@ -995,7 +1087,7 @@ function editPos(id,exit){const p=POS.find(q=>q.id===id);if(!p)return;const m=$(
    tgs.forEach(g=>{g.r=+(Math.abs(g.price-en)/Math.abs(en-(p.stop_initial||sl))).toFixed(2)});
    b={stop:sl,target:tp,targets:tgs,emotion_entry:$('eEm').value,note_entry:$('eN').value};if(pend){b.entry=en;if(p.risk_amount)b.size=p.risk_amount/Math.abs(en-sl)}}
   try{Object.assign(p,await jf('/api/journal/positions/'+id,'PATCH',b));m.style.display='none';renderPos();sched()}catch(er){toast('Journal error: '+er.message,'y')}}}
-async function fillPos(q,t){if(q._fill)return;q._fill=1;try{Object.assign(q,await jf('/api/journal/positions/'+q.id,'PATCH',{status:'open',entry_time:Math.round(t)}));q._chk=Math.floor(t/6e4)*6e4+6e4;toast(`${fmtSym(q.symbol)}: order filled @ ${f(q.entry)}`,'g');beep(700);renderPos();sched()}catch(e){toast('Journal error: '+e.message,'y')}finally{q._fill=0}}
+async function fillPos(q,t){if(q._fill)return;q._fill=1;try{Object.assign(q,await jf('/api/journal/positions/'+q.id,'PATCH',{status:'open',entry_time:Math.round(t)}));q._chk=Math.floor(t/6e4)*6e4+6e4;shot('entry',q.id);toast(`${fmtSym(q.symbol)}: order filled @ ${f(q.entry)}`,'g');beep(700);renderPos();sched()}catch(e){toast('Journal error: '+e.message,'y')}finally{q._fill=0}}
 async function cancelPos(q){try{await jf('/api/journal/positions/'+q.id,'PATCH',{status:'cancelled'});POS=POS.filter(z=>z!==q);renderPos();sched()}catch(e){toast('Journal error: '+e.message,'y')}}
 function posTick(q,x,p){if(q.symbol!==x||q._fin||q._fill||q._drag)return;const L=q.side==='long';
  if(q.status==='pending'){if(q.order_type==='limit'?(L?p<=q.entry:p>=q.entry):(L?p>=q.entry:p<=q.entry))fillPos(q,nowT());return}
@@ -1040,7 +1132,7 @@ async function lvlAct(q,a,t){const L=q.side==='long';if(a.act==='stop'){await fi
  if(q._part||q._fin)return;q._part=1;
  try{const T=tgList(q).map(g=>({...g})),ex=(q.exits||[]).map(e=>({...e}));let left=tgLeft(q);const fills=[];
   a.hits.forEach(i=>{const g=T[i],take=Math.min(g.pct,left);if(take<=1e-6)return;left-=take;g.hit_t=Math.round(t);g.hit_price=g.price;
-   const e={t:Math.round(t),price:g.price,pct:take,kind:'target',n:i+1,part:true,pnl_abs:q.size?(L?g.price-q.entry:q.entry-g.price)*q.size*take/100:null};ex.push(e);fills.push(e)});
+   const e={t:Math.round(t),price:g.price,pct:take,kind:'target',n:i+1,part:true,pnl_abs:fillNet(q,g.price,take)};ex.push(e);fills.push(e)});
   if(!fills.length)return;
   if(left<=1e-6){fills[fills.length-1].part=false;q._part=0;await finalize(q,'target',fills[fills.length-1].price,t,{T,ex});return 'final'}
   Object.assign(q,await jf('/api/journal/positions/'+q.id,'PATCH',{targets:T,exits:ex}));
@@ -1049,12 +1141,12 @@ async function lvlAct(q,a,t){const L=q.side==='long';if(a.act==='stop'){await fi
 async function finalize(q,status,xp,xt,pre){if(q._fin)return;q._fin=1;try{const kl=await klRange(q.symbol,q.entry_time,xt),L=q.side==='long';let mfe=0,mae=0;
   kl.c.forEach(k=>{mfe=Math.max(mfe,(L?k.h/q.entry-1:q.entry/k.l-1)*100);mae=Math.max(mae,(L?q.entry/k.l-1:k.h/q.entry-1)*100)});
   const ret=pr=>(L?pr/q.entry-1:q.entry/pr-1)*100,T=pre?pre.T:tgList(q).map(g=>({...g})),ex=pre?pre.ex:(q.exits||[]).map(e=>({...e})),left=pre?0:tgLeft(q);
-  if(left>1e-6)ex.push({t:Math.round(xt),price:xp,pct:left,kind:status==='target'?'target':status==='stopped'?'stop':'manual',part:false,pnl_abs:q.size?(L?xp-q.entry:q.entry-xp)*q.size*left/100:null});
+  if(left>1e-6)ex.push({t:Math.round(xt),price:xp,pct:left,kind:status==='target'?'target':status==='stopped'?'stop':'manual',part:false,pnl_abs:fillNet(q,xp,left)});
   const tot=ex.reduce((s,e)=>s+e.pct,0)||100,pnl=ex.reduce((s,e)=>s+e.pct/100*ret(e.price),0),avg=ex.reduce((s,e)=>s+e.pct*e.price,0)/tot,rk=Math.abs(q.entry-(q.stop_initial||q.stop))/q.entry*100,
-   pabs=q.size?ex.reduce((s,e)=>s+(L?e.price-q.entry:q.entry-e.price)*q.size*e.pct/100,0):null,
-   b={status,exit_time:Math.round(xt),exit:avg,pnl_pct:pnl,pnl_abs:pabs,r_multiple:rk?pnl/rk:null,mfe_pct:mfe,mae_pct:mae,bars:kl.c.length,duration_s:Math.round((xt-q.entry_time)/1e3),candle_interval:kl.iv,targets:T,exits:ex};
+   pabs=q.size?ex.reduce((s,e)=>s+fillNet(q,e.price,e.pct),0):null,pgross=q.size?ex.reduce((s,e)=>s+(L?e.price-q.entry:q.entry-e.price)*q.size*e.pct/100,0):null,pfees=q.size?ex.reduce((s,e)=>s+fillFees(q,e.price,e.pct),0):null,feeAware=q.fee_open_rate!=null||q.fee_close_rate!=null,
+   b={status,exit_time:Math.round(xt),exit:avg,pnl_pct:pnl,pnl_abs:pabs,r_multiple:(feeAware&&q.risk_amount>0&&pabs!=null)?pabs/q.risk_amount:(rk?pnl/rk:null),pnl_gross:pgross,fees:pfees,exit_type:status==='target'?'TP':status==='stopped'?(Math.abs(q.stop-q.entry)/q.entry<1e-6?'BE':'SL'):'Manual',mfe_pct:mfe,mae_pct:mae,bars:kl.c.length,duration_s:Math.round((xt-q.entry_time)/1e3),candle_interval:kl.iv,targets:T,exits:ex};
   await jf('/api/journal/positions/'+q.id+'/candles','POST',{candles:kl.c});Object.assign(q,await jf('/api/journal/positions/'+q.id,'PATCH',b));
-  toast(`${fmtSym(q.symbol)} ${q.side}: ${status.toUpperCase()}${ex.length>1?' ('+ex.length+' exits)':''} ${pnl>=0?'+':''}${pnl.toFixed(2)}% (${(b.r_multiple||0).toFixed(2)}R)${b.pnl_abs!=null?' · '+(b.pnl_abs>=0?'+$':'−$')+Math.abs(b.pnl_abs).toFixed(2):''}`,status==='target'?'g':'y');beep(status==='target'?880:440);renderPos();sched()}
+  toast(`${fmtSym(q.symbol)} ${q.side}: ${status.toUpperCase()}${ex.length>1?' ('+ex.length+' exits)':''} ${pnl>=0?'+':''}${pnl.toFixed(2)}% (${(b.r_multiple||0).toFixed(2)}R)${b.pnl_abs!=null?' · '+(b.pnl_abs>=0?'+$':'−$')+Math.abs(b.pnl_abs).toFixed(2):''}`,status==='target'?'g':'y');beep(status==='target'?880:440);renderPos();sched();shot('exit',q.id)}
  catch(e){q._fin=0;toast('Journal error: '+e.message,'y')}}
 /* Candle scan: only candles AFTER the order was placed / filled are considered (the fill candle itself is skipped because the order of events inside it is unknown). */
 async function scanPos(q){if(q._fin||q._fill||q._scan||(q.status!=='open'&&q.status!=='pending'))return;if(q.mode==='demo'&&(sym!=='DEMO'||q.session!==DSESS))return;q._scan=1;
@@ -1064,7 +1156,7 @@ async function scanPos(q){if(q._fin||q._fill||q._scan||(q.status!=='open'&&q.sta
   for(;i<r.length;i++){const a=lvlCheck(q,+r[i][2],+r[i][3]);if(a){const res=await lvlAct(q,a,Math.min(r[i][0]+6e4,nowT()));if(res==='final'||q._fin||q.status!=='open'){q._scan=0;return}}}
   if(r.length)q._chk=Math.max(q._chk||0,r.length>=1000?r[r.length-1][0]+6e4:r[r.length-1][0])}catch(e){}finally{q._scan=0}}
 function renderPos(){const o=POS.filter(p=>p.status==='open'||p.status==='pending');$('pos').innerHTML=o.map(p=>{const cp=price(p.symbol),L=p.side==='long',pend=p.status==='pending',pl=!pend&&cp>0?(L?cp/p.entry-1:p.entry/cp-1)*100:null,rk=Math.abs(p.entry-(p.stop_initial||p.stop))/p.entry*100;
- return `<div class=it style="align-items:flex-start"><span><b style="color:var(${L?'--up':'--dn'})">${pend?'PENDING '+(p.order_type==='limit'?'LIMIT ':'STOP ')+(L?'BUY':'SELL'):(L?'LONG':'SHORT')}</b> <a data-sym="${p.symbol}">${fmtSym(p.symbol)}</a>${p.fwd_strategy?` <span style="font-size:10px;color:#f59e0b">[FWD ${esc(fwdName(p.fwd_strategy))}]</span>`:''}<br><span class=mu style="font-size:10px">@${f(p.entry)} SL ${f(p.stop)} ${tgSum(p)}${p.risk_pct?' · risk '+p.risk_pct+'%':''}</span><br>${pend?(cp>0?`<span class=mu>${(Math.abs(p.entry/cp-1)*100).toFixed(2)}% away</span>`:''):(pl==null?'':pc(pl)+' · '+(pl/rk).toFixed(2)+'R')}</span><span><button data-pe="${p.id}">✎</button> ${pend?`<button data-px="${p.id}">Cancel</button>`:`<button data-pc="${p.id}">Close</button>`}</span></div>`}).join('')||'<div class=mu>No open positions</div>'}
+ return `<div class=it style="align-items:flex-start"><span><b style="color:var(${L?'--up':'--dn'})">${pend?'PENDING '+(p.order_type==='limit'?'LIMIT ':'STOP ')+(L?'BUY':'SELL'):(L?'LONG':'SHORT')}</b> <a data-sym="${p.symbol}">${fmtSym(p.symbol)}</a>${p.fwd_strategy?` <span style="font-size:10px;color:#f59e0b">[FWD ${esc(fwdName(p.fwd_strategy))}]</span>`:''}<br><span class=mu style="font-size:10px">@${f(p.entry)} SL ${f(p.stop)} ${tgSum(p)}${p.leverage?' · '+p.leverage+'x':''}${p.risk_pct?' · risk '+p.risk_pct+'%':''}</span><br>${pend?(cp>0?`<span class=mu>${(Math.abs(p.entry/cp-1)*100).toFixed(2)}% away</span>`:''):(pl==null?'':pc(pl)+' · '+(pl/rk).toFixed(2)+'R')}</span><span><button data-pe="${p.id}">✎</button> ${pend?`<button data-px="${p.id}">Cancel</button>`:`<button data-pc="${p.id}">Close</button>`}</span></div>`}).join('')||'<div class=mu>No open positions</div>'}
 function posBounds(q,k,p){const L=q.side==='long',cp=price(q.symbol),pend=q.status==='pending',ref=pend?q.entry:cp;
  if(k==='stop')return(L?p<ref:p>ref)?'':`Stop-loss of a ${L?'LONG must stay below':'SHORT must stay above'} ${pend?'the entry':'the current price'}`;
  if(k==='target')return(L?p>ref:p<ref)?'':`Target of a ${L?'LONG must stay above':'SHORT must stay below'} ${pend?'the entry':'the current price'}`;
