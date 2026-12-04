@@ -1,7 +1,17 @@
-# AI_CONTEXT.md — Project memory for future Claude sessions  (revision 2: consolidated single-server project)
+# AI_CONTEXT.md — Project memory for future Claude sessions  (last updated 2026-12-03, revision 19; see the revision log below)
 
 > Language: English for Claudes; the final `Git Handoff` section is Persian for the owner (Windows / PowerShell).
 > **Honesty note:** the Claude sessions that built this had **no browser and no access to Binance / TradingView / CoinGecko / LiveCoinWatch and could not see the owner's repository**. Everything was verified only with `node --check`, Node `vm` harnesses with stubbed DOM/canvas/fetch (including simulated pointer events), Flask test clients with fake SQLite data and a fake WebSocket. Anything that needs a real browser or real network is **[UNVERIFIED]**; anything never seen is **[NEEDS CHECK]**.
+
+
+## Revision log (read this first - newest change last; dates are YYYY-MM-DD)
+> The repository had exactly two commits when revisions 18-19 were written: *Initial commit* 2026-11-27 and *Liq Price calculation added to positions, and improve journal* 2026-12-01. Revisions 1-17 (sections 1-27) are all contained in them; the exact day of each older revision is not recorded - **their order is the revision number**. When two statements disagree, **the higher revision number wins**; superseded statements are marked `[SUPERSEDED by §N]` in place.
+
+| Rev | Date | Sections | What changed |
+|---|---|---|---|
+| 1-17 | 2026-11-27 .. 2026-12-01 (committed) | §1-§27 | Consolidated single-server project, strategies / AASC, swings, forward tests, analyses, scaled exits, look, manual backtest, risk calculator (details below) |
+| 18 | 2026-12-03 | §28 | AASC forming-candle notifications (15m only), strategy tag + sticky mode for analyses, nested-position lock fix |
+| 19 | 2026-12-03 | §29 | Analyses use the normal drawing tools, S/R / range / alert alarms name the strategy, Analyses page by strategy + day + overlap detector, all UI text English, documentation merged |
 
 ---
 
@@ -25,6 +35,7 @@ Run: `pip install -r requirements.txt` (flask, requests, websocket-client) then 
 | `templates/candel_shape_viewer.html` | Candle shape viewer (the filename really is `candel_…`; no typo problem). Client-side only. Change: **Export JSON now exports rules only (no `candles` key)** → `candle_rules.json`; the generated candles are only for viewing/CSV on that page. |
 | `strategy_engine.py`, `strategy_api.py`, `templates/strategies.html` | Strategies (see §14) |
 | `analysis_api.py`, `templates/analyses.html` | Chart analyses: written text + drawings, highlights, notes, review reminders, frequent good / bad points (see §20, §21). DB `analysis.db`. |
+| `aasc_alerts.py` | **(rev 18)** AASC notifications: `GET /api/strategy/alerts` (alerts derived from `strategy.db` signals, 15m only) + one-time migration of the AASC timeframes to 15m. Blueprint `al_bp`, `aasc_alerts.init()` is called in `main.py` before the bot starts. See §28. |
 | `bt_engine.py`, `bt_data.py`, `backtest_api.py`, `bt_assets.json`, `test_backtest.py` | Manual backtest / bar replay **backend** (see §25 + Appendix A). DBs `backtest.db`, `bt_cache.db`; CSV `manual_backtest.csv`. Optional: `main.py` registers it inside `try/except ImportError`. |
 | `templates/backtest_journal.html` | Manual backtest journal page at `/backtest-journal` (see §26). |
 | `requirements.txt` | flask, requests, websocket-client |
@@ -123,7 +134,7 @@ Order types Market / Limit / Stop(-buy/-sell) with step banner + ghost line; for
 
 ## 9. Development Rules
 **Explicit owner rules**
-1. UI language English everywhere; chat replies Persian.
+1. UI language English everywhere (labels, alarms, toasts, notifications, API error messages - **rev 19 re-confirmed**); chat replies Persian.
 2. Alarm logic (trigger, armed/disarmed, re-arm) untouched unless explicitly requested; display-only requests stay display-only.
 3. One requested change must not alter unrelated areas (WebSocket/data fetching, Watchlist, Range, Price Alert, RSI …); never remove existing features.
 4. Patch the file the owner provides (an assistant/extension once failed to apply changes); do not rewrite owner files from memory.
@@ -189,7 +200,7 @@ Hierarchy (owner spec): **strategies > strategy > setups > offline test | edit |
 - **Conservative OHLC conventions:** entry candle: stop inside its range -> stopped; inside a candle stop -> targets -> break-even move (applies from the next candle); stop-market fills at the worse of stop/open + slippage; gap through the trigger fills at the open.
 - **Costs:** fee in/out 0.06% each (spec example) and slippage 0.02% [PLACEHOLDER] are parameters; results are net (`r`), with `gross_r` and `fee_r` kept. The auditable fee-break-even module of spec 11.2 is NOT built yet.
 - **Metrics:** trades, win rate (+ Wilson 95% CI, small-sample flag < 30), expectancy (net R), total R, payoff, profit factor, `success_score = win_rate x payoff` (author's formula, kept), max drawdown R, longest losing streak, avg candles held, avg MFE/MAE in R, avg fees.
-- **Bot (offline test):** thread `StrategyBot` scans every asset of the chart's manual watchlists x every setup timeframe (default 15m,30m,1h,2h,4h,1d), re-checks forming candles every 45 s when potential tracking is on, stores detections (`mode='offline'`), simulates trades of confirmed signals each scan. Logs `in <asset> in timeframe <tf> bullish|bearish <setup> POTENTIAL|CONFIRMED|INVALIDATED`.
+- **Bot (offline test):** thread `StrategyBot` scans every asset of the chart's manual watchlists x every setup timeframe (default 15m,30m,1h,2h,4h,1d; **[SUPERSEDED by §28] AASC is switched to 15m only**), re-checks forming candles every 45 s when potential tracking is on, stores detections (`mode='offline'`), simulates trades of confirmed signals each scan. Logs `in <asset> in timeframe <tf> bullish|bearish <setup> POTENTIAL|CONFIRMED|INVALIDATED`.
 - **Diagnose:** `GET /api/strategy/diagnose` + page view: every candle with B/U/D, ratios, SMA7, slope, band and the exact failed rules per direction.
 - **DB migration:** results of the old (wrong) rules are kept as `setup_id='aasc_setup1@v1'` and hidden (`ver` column; `SPEC_VERSION=2`); old cursors / params dropped.
 - **Chart:** markers = triangle under the low (bullish) / above the high (bearish); filled = confirmed, outline + "?" = potential, "T" = twin, dim = backtest; toggle "Show strategy signals".
@@ -243,7 +254,7 @@ Owner roadmap (phases, each tested before the next): **1** forward tests + G str
 
 ## 20. Shift-chained arrows + Analyse chart + Signal (revision 10, phase 3 of the roadmap)
 - **Chained arrows (owner request, e.g. Elliott waves):** arrow tool, hold **Shift** while clicking the END point -> the arrow is created and the next one starts at that end point; release Shift and click to place the last one (Esc drops the pending segment). Arrows of one chain share `g` (group id); dragging a shared vertex (`a`/`b` handle) moves the neighbours' matching endpoints too (`nb` in `drag.dx`). Globals: `SHIFT` (keydown/keyup/blur), `DXN.ch` (chain continuation).
-- **Drawing kinds** (one pure `drawDxOn/hitDxIn/dxApply` set): `arrow`, `line`, `box` (hit parts `R` edge, `a`/`b` corner handles), `text` (hit part `T`, double-click edits), `pen` (not allowed in analyses). `drawDxOn(c,...)` honours `c.alpha` (fading); `c.dx=null` = no hit records (ended analyses are not editable). `dxFind(id)` searches `S.dx` and the open analysis, `dxIsAn(id)`; tools `nar/nln/nbx/ntx` (bar above the chart, `#anbar`) draw into `AN.items`, `ar/ax/pn` into `S.dx` (`DXK` maps tool -> kind; `tool[0]==='n'` = analysis tool).
+- **Drawing kinds** (one pure `drawDxOn/hitDxIn/dxApply` set): `arrow`, `line`, `box` (hit parts `R` edge, `a`/`b` corner handles), `text` (hit part `T`, double-click edits), `pen` (not allowed in analyses). `drawDxOn(c,...)` honours `c.alpha` (fading); `c.dx=null` = no hit records (ended analyses are not editable). `dxFind(id)` searches `S.dx` and the open analysis, `dxIsAn(id)`; tools `nar/nln/nbx/ntx` (bar above the chart, `#anbar`) draw into `AN.items` **[SUPERSEDED by §29: the bar only holds the strategy list; the normal Drawing tools draw into the analysis]**, `ar/ax/pn` into `S.dx` (`DXK` maps tool -> kind; `tool[0]==='n'` = analysis tool).
 - **Backend `analysis_api.py` (`analysis.db`, blueprint `an_bp`, registered in `main.py`):** table `analyses(id, symbol, tf, created_ts, ended_ts, status open|ended, title, text, items JSON, last_edit_ts)`. `POST /api/analysis` (one open analysis per symbol: returns the open one), `PATCH` (title/text/items/status; `ended` sets `ended_ts`; reopening -> 409 if another is open), `GET ?symbol=&status=&since=&limit=`, `GET /<id>`, `DELETE`. Only symbols matching `^[A-Z0-9]{4,20}$` except DEMO/CUSTOM (owner: Binance symbols only); items limited to arrow/line/box/text, max 400 items.
 - **Chart:** toolbar buttons `Analyse chart` (`anStart`) and `Signal` (`sigMenu`). Client state `AN` (open analysis of this symbol), `ANL` (ended ones loaded by `loadAn()` from `loadSym`). Items autosave 500 ms after a change (`anSave/anFlush`). `End analysis` (`anEnd`) sets `ended_ts`; visibility `anAlpha(a)`: open or < 24 h after ending = 1, 24-48 h = 0.3, later = hidden (the 1 s `sched` timer redraws). Each analysis draws a very faint time card from `created_ts` to `ended_ts||now` + a dashed vertical line at the publication time with the label `Analysis #id time - title` (`drawAnCard`). Sidebar section "Analysis" (`#anp`): title, text area, list of ended analyses with the time left.
 - **Signal:** `Signal` -> Long/Short -> normal Long/Short order flow (market / limit / stop, 3 clicks) with `SIGMODE=true`: `posForm` locks "Forward test of" to **G-Me**, heading `SIGNAL`, tags `signal` (+ `an:<id>` when an analysis is open on that chart). The position uses the G-Me wallet (section 18). Not on DEMO.
@@ -266,7 +277,7 @@ Owner roadmap (phases, each tested before the next): **1** forward tests + G str
 - **Watchlists / forex:** `market_feed.py` has `GROUPS` (`dom`, `mkt` DJI DXY NDQ SPX US100 US10 US500 USOIL VIX US10Y XAG XAUUSD, `fx` EURUSD GBPUSD USDJPY USDCHF, `stk` top-20 US stocks) and `CANDIDATES` (name -> list of TradingView symbols; the first one TradingView accepts is used, a rejected one switches to the next candidate and the live socket reconnects; names nobody accepts go to `INVALID`, shown by `/api/market/status` -> `invalid_symbols`, `tv_symbols`). History is downloaded 8 symbols per socket. `/api/market/watch?group=`, `/api/market/groups` in main.py. Chart: watchlist tabs Markets / Forex / US Stocks (added to an already saved watchlist too), `fWatch`, symbol search finds them (`IDX:<name>` charts through `/api/market/index`), forex decimals `FXDEC`/`FXD` (5, USDJPY 3). The US stock list is the mid-2026 ranking - edit `_STK`. Stocks only have data while their market is open.
 - **Log scale:** button `Log` (`S.vw.log`). All price <-> pixel conversions go through `Y()` and `priceAtY()` (`G.lg`); never write the linear formula again.
 - **Order book indicator:** indicator type `ob` (`IT.ob`, add it from the indicator list): Binance spot depth snapshot (`/api/v3/depth`, 100-5000 levels, refresh 3-120 s) drawn as horizontal bars at the right edge (`drawOb`), style Bars / Cumulative, range = visible price range or +-% of price, buckets 10-200, shows the biggest walls and bids/asks totals.
-- **Free navigation:** the price-axis drag (scale) and the pane separators now work while a drawing/analysis tool is active; middle mouse button or Space + drag pans anywhere; `Esc` or the analysis bar button "Move chart" returns to free movement.
+- **Free navigation:** the price-axis drag (scale) and the pane separators now work while a drawing/analysis tool is active; middle mouse button or Space + drag pans anywhere; `Esc` or the analysis bar button "Move chart" **[SUPERSEDED by §29: the button was removed]** returns to free movement.
 - **Tested:** `node --check`, a stubbed-DOM smoke test of the whole chart script (load + one draw with candles, scaled-exit positions, an unlocked order, analysis items, log scale, order book), `lvlCheck/lvlAct/finalize` numerics, Flask test client for journal targets/balance/ledger, market_feed group/candidate logic with a fake network. **Not tested:** a real browser, real TradingView symbol names (the candidate lists are educated guesses), real Binance depth.
 - **Still open:** phase 5 "Explain to AI" (text file with all lines/boxes/texts + 15m OHLC of the 24 h of an analysis).
 
@@ -418,6 +429,40 @@ Owner needs: every trade is leveraged, so fees, leverage, margin and the liquida
 - **Tested (rebuilt after an environment reset):** Flask test client for exchanges CRUD / validation, new position fields, screenshots (+ path trick, size, non-image), ledger shot, CSV header; calculator vs the Python Pine port; the real order form with a fake journal server (size, leverage, margin, liquidation, POST fields, entry / exit screenshots, stop-out = exactly -1.000000R, short scaled exit net of fees = hand calculation); backtest form sends qty; exchange editor renders; Trade log test with fee-aware / open (5 targets) / forward / demo / cancelled / old positions and transfers (formulas, filters, CSV, warnings); draw with a leveraged position; every page loads in the stubbed DOM. **Not tested:** a real browser (layout of the new blocks, canvas toDataURL size), a real Bitunix liquidation (the closed-form formula is the owner's; the exchange may differ slightly), the file upload dialog.
 - **Open / later:** W/L rule with a break-even class; PS Tag meaning (kept as a free text); adding new strategies to the fixed list (STRATS in journal.html, FWDL in chart.html comes from the strategy registry); fee / leverage in the backtest engine (needs backend changes).
 
+
+## 28. AASC notifications, analysis strategy tag, nested-position lock (revision 18, 2026-12-03)
+**Date: 2026-12-03 - newer than §1-§27, older than §29.**
+**AASC forming-candle notifications (15m only)**
+- Cause of "no notification": the bot only printed POTENTIAL detections to the server console; nothing reached the chart. In addition the bot watched six timeframes (AASC is a 15m setup) and only the assets of the *manual* watchlists were synchronised.
+- New `aasc_alerts.py` (blueprint `al_bp`, registered in `main.py`): `GET /api/strategy/alerts?since=<epoch s>` derives alerts from the `signals` table (kind `forming` = potential 15m candle, `confirmed` = closed). It also returns `forming` (candles qualifying now), `watching` (assets the bot scans) and `bot` (status, last scan, last error). `init()` (called in `main.py` before `strategy_bot.start()`) migrates the stored AASC parameters to timeframe 15m once (meta key `aasc_tf15_only`; a later change on the Edit page is kept). Alerts are derived from stored detections, so they survive restarts and page reloads. No detection or alarm rule was touched.
+- chart.html: `pollAasc()` every 15 s -> toast (class `p`, purple) + beep + browser Notification, purple blinking `AASC ▲/▼` badge in the watchlist (`AFORM`, `badges()`), sidebar panel `#aasc` (watcher status, forming list, button **Check this candle** = `/api/strategy/diagnose` of the live 15m candle with every failed rule). Already shown alerts are remembered in localStorage `cl_alseen`. Texts (English): `AASC_TXT`, `AASC_OK` in chart.html and `FORMING_TEXT`, `CONFIRMED_TEXT` in aasc_alerts.py.
+- `syncSG()` now sends ALL watchlist assets (manual items + rows with `sym` of every list, DEMO/CUSTOM excluded) to `/api/strategy/assets`, also every 5 minutes.
+**Analysis strategy tag + sticky mode [partly SUPERSEDED by §29 for the bar / tools]**
+- `analysis_api.py`: columns `strategy` (one of `strategy_engine.FORWARD_IDS` or '') and `grp` (session id shared by the analyses of one analysis-mode session); filters `?strategy=`, `?grp=`; `GET /api/analysis/stats?strategy=`.
+- chart.html: the strategy list is the first element of the analysis bar; colours `STCOL` (AASC blue, G-TCP amber, G-Aligator green, G-Arzineh purple, G-Me red, G-Saman cyan, G-MRA pink; the same map `STC` is in analyses.html). `ANS` (localStorage `cl_ans`) = the analysis MODE; it survives moving between watchlist assets. The analysis of a new asset is created lazily (`anEnsure()`) with the same strategy and `grp`. "End analysis" needs a tag. One open analysis per symbol is still the DB rule; "several assets in one analysis" = the analyses that share `grp`.
+**Nested positions (journal / backtest)**: double-click on a position's lock label toggles only that position; elsewhere the SMALLEST zone under the cursor wins (`G.pz` entries now carry `lx1/lx2/ly1/ly2` = the lock label rectangle); dragging picks the nearest line (`hitPos`).
+**Tested:** stub-DOM harness (poll, toasts, badge, sync, analysis flow, lock selection, real `draw()` with two nested positions), Flask test client for `aasc_alerts` and `analysis_api`. **Not tested:** a real browser, the real Binance feed, the real `strategy_api` bot thread (stubbed).
+
+## 29. Analyses use the normal tools, strategy-aware alarms, overlap detector, English-only texts (revision 19, 2026-12-03)
+**Date: 2026-12-03 - the newest section. It supersedes the analysis bar / tools description of §20, §21, §22 and §28.**
+**1. Analysis tools**
+- While the analysis mode (`ANS.on`) is on, the NORMAL tools of the `Drawing tools` menu draw into the analysis of the chart symbol: arrow, extended arrow, **Line, Box, Text (new menu buttons `tLN/tBX/tTX`, tools `ln/bx/tx`)**; the pen is not allowed in analyses and stays a normal drawing. `anTool()` decides (`DXK` maps tool -> kind; the old `nar/nln/nbx/ntx` tools are kept only as aliases). Outside analysis mode the same tools draw into `S.dx`. The first click without an analysis on that asset creates it (`anEnsure()`).
+- The bar above the chart (`#anbar`) now holds ONLY the strategy drop-down (+ a short info text). **"Move chart", the tool buttons and "Delete selected" were removed** (the chart can always be moved; Delete key still works). `End analysis`, `Discard` and `✕ Close mode` moved to the sidebar panel `#anp`.
+- Support / Resistance, Trend S/R, Range, Trend Range and Price Alert created while the mode is on are tagged: `o.an` = analysis id (0 while the analysis is being created), `o.st` = strategy id (`anTag()`); the sidebar rows show a coloured strategy chip (`anChip`). Changing the strategy in the bar re-tags them. `Discard` removes them too.
+**2. Alarm messages (English, only for analysis-tagged objects; untagged ones keep their old messages)**
+- Level: `in SOLUSDT in G-Me strategy resistance of 67.50 is touched` (or `support`), range: `in SOLUSDT in G-Me strategy range of 65.69 - 69.25 is touched`, price alert: `in SOLUSDT in G-Me strategy price alert of 67.50 is reached` (`anTouch()`, used in `checkAll()`). **New: entering a tagged range now raises a toast + beep (previously a range only showed the RANGE badge).** The trigger / armed / re-arm logic of §5 is untouched.
+**3. Overlap detector**
+- `save()` calls `anMarksSync()` (debounced 800 ms, per analysis, only when something changed): the levels (`{k:'lv', id, s, p, rearm, tol, tr}`) and ranges (`{k:'zn', id, s, lo, hi, tr}`) of each analysis are PATCHed to `analysis.marks` (`check_marks`, max 300, Binance symbols only). Trend lines / trend ranges are stored as the value at the last save.
+- `GET /api/analysis/overlaps?days=30&strategy=<id>`: band of a level = price ± its re-arm % (e.g. 58000 and 58800 with re-arm 2 % -> 56840-59160 and 57624-59976), band of a range = [lo, hi]. Marks of the SAME symbol are clustered greedily (sorted by lower edge); a cluster with marks from at least two DIFFERENT analyses is an overlap and its reported zone is the interval shared by all members (here 57624 - 59160). With `strategy` only clusters that involve that strategy are returned.
+**4. Analyses page (`templates/analyses.html`)**
+- Strategies first: one card per strategy (colour, analyses count, assets count, "No strategy"); clicking one filters the list and shows the **assets analysed in that strategy** as chips (click = filter by asset). Every group of the list has a **date header** (`📅 Thu, Dec 3, 2026 · N analyses`). Below the list/detail grid a box shows the overlapping zones (look-back 7-365 days, link to every analysis involved). The detail has the strategy drop-down and lists the other analyses of the same session (`grp`). The stats tab can be limited to one strategy.
+**5. Language**
+- Every notification / alarm / toast text is English (`AASC_TXT`, `AASC_OK`, `FORMING_TEXT`, `CONFIRMED_TEXT` were Persian in the first draft of §28). Scan of this session (Arabic-script characters): `chart.html`, `analyses.html`, `analysis_api.py`, `aasc_alerts.py`, `main.py`, `strategy_api.py`, `lcw_preview.html` contain none; `strategy_engine.py` only names a Persian specification file in a docstring (a comment, not UI). **[NEEDS CHECK]** not re-scanned in this session: `strategies.html`, `journal.html`, `dashboard.html`, `backtest_journal.html`, `candel_shape_viewer.html`, `journal_api.py`, `market_feed.py`, `backtest_api.py`, `bt_*.py`.
+**6. Documentation**
+- `AI_CONTEXT_section25.md` was an older copy of §25 (already contained in this file) and `BACKTEST_API.md` is the source of Appendix A: the separate section file can be deleted; keep `BACKTEST_API.md` only if you want the standalone contract. A **revision log with dates** now sits at the top of this file (the repository has two commits, 2026-11-27 and 2026-12-01; revisions 1-17 are inside them).
+**Tested (stub DOM, no browser):** tool routing (line / arrow / text into the analysis, box into `S.dx` outside the mode), tagging, the three alarm messages, marks PATCH, discard, bar content, strategy list / chips / date headers / overlap box of analyses.html (mock API), Flask test client for `marks` validation and `overlaps` (the 58000 / 58800 example -> 57624-59160), a real `draw()`. **Not tested:** a real browser, real alarms firing on live prices, the Drawing-tools menu layout with three more buttons.
+**Known limits:** one open analysis per symbol; the marks of trend lines are not refreshed until the next `save()`; overlap clusters are greedy, not a full interval graph; the overlap box does not yet ignore marks of analyses that were ended long ago except through the look-back.
+
 ---
 
 ## Git Handoff (برای صاحب پروژه — فارسی)
@@ -451,3 +496,13 @@ git commit -m "feat: single server on :5000, TradingView CRYPTOCAP 1m OHLC, demo
 - `.gitignore` پیشنهادی (اختیاری): `*.db`, `journal.csv`, `ledger.csv`, `__pycache__/`.
 - تأیید: `git status` (clean) و `git log -3 --stat`.
 - برای Claude بعدی: `AI_CONTEXT.md` + نسخهٔ فعلی `chart.html`، `main.py`، `market_feed.py`، `journal_api.py`، `templates/journal.html` + خروجی `git log -1 --oneline`.
+
+
+### Revision 18 + 19 (2026-12-03) - commit (PowerShell)
+```powershell
+cd "C:\path\to\project"
+git status --short
+git rm AI_CONTEXT_section25.md          # old copy of section 25 (already inside AI_CONTEXT.md)
+git add main.py aasc_alerts.py analysis_api.py AI_CONTEXT.md templates/chart.html templates/analyses.html
+git commit -m "feat: AASC 15m notifications, analysis strategy tags with normal drawing tools, strategy-aware alarms, overlap detector, English texts, nested-position lock"
+```

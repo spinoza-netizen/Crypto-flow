@@ -11,6 +11,7 @@ Single entry point for the whole project:   python main.py   ->   http://127.0.0
   /analyses       analyses written + drawn on the chart: highlights, notes, review, frequent good/bad points (templates/analyses.html, analysis_api.py, analysis.db)
 
 Background threads:  LiveCoinWatch collector (lcw_collector.py)  +  TradingView CRYPTOCAP feed (market_feed.py)  +  strategy bot (strategy_api.py)
+AASC notifications (forming 15m candles -> chart toast / badge): aasc_alerts.py  (API /api/strategy/alerts)
 Install:  pip install -r requirements.txt
 """
 from pathlib import Path
@@ -23,6 +24,8 @@ from analysis_api import an_bp
 from journal_api import jr_bp
 from lcw_signals import lcw_bp
 from strategy_api import st_bp, bot as strategy_bot
+import aasc_alerts
+from aasc_alerts import al_bp
 
 HOST, PORT = "127.0.0.1", 5000
 HERE = Path(__file__).parent
@@ -43,6 +46,7 @@ app = Flask(__name__)
 app.register_blueprint(lcw_bp)
 app.register_blueprint(jr_bp)
 app.register_blueprint(st_bp)
+app.register_blueprint(al_bp)                        # AASC forming-candle notifications (aasc_alerts.py)
 app.register_blueprint(an_bp)                        # chart analyses (analysis_api.py, analysis.db)
 
 feed = market.MarketFeed()
@@ -174,5 +178,6 @@ if __name__ == "__main__":
     print("=" * 60)
     lcw_collector.start()
     feed.start()
+    aasc_alerts.init()                               # AASC watches 15m only (one-time migration of the stored parameters)
     strategy_bot.start()
     app.run(host=HOST, port=PORT, debug=False, use_reloader=False, threaded=True)

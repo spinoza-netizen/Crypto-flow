@@ -15,6 +15,7 @@ a{color:var(--ac)}.mu{color:var(--mu)}.up{color:var(--up)}.dn{color:var(--dn)}
 .box{background:var(--pn);border-radius:8px;padding:10px;margin-top:8px;overflow:auto}
 .row{padding:6px 8px;border-radius:6px;cursor:pointer;border-bottom:1px solid var(--gr)}.row:hover,.row.sel{background:var(--bg)}
 .pill{font-size:10px;padding:1px 5px;border-radius:3px;background:var(--bg);color:var(--mu);margin-left:4px}
+.row .pill:first-child{margin-left:0;margin-right:4px}
 .blink{animation:bl 1.1s infinite;color:#f59e0b;font-weight:700}@keyframes bl{50%{opacity:.25}}
 .form{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .txt{white-space:pre-wrap;line-height:1.7;background:var(--bg);border:1px solid var(--gr);border-radius:6px;padding:10px;min-height:80px;user-select:text}
@@ -29,6 +30,9 @@ table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:4px 6px;b
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:900px){.two{display:block}}
 #toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#334155;color:#fff;padding:6px 12px;border-radius:6px;display:none;z-index:9}
 h4{margin:12px 0 4px}
+.stc{display:inline-flex;gap:8px;align-items:center}.stc.on,.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}.stc.on .mu,.chip.on .mu{color:#dbe4ff}
+.dh{margin:10px 0 4px;font-weight:700;border-bottom:1px solid var(--ln)}.dh:first-child{margin-top:0}
+.ov{padding:6px 0;border-top:1px solid var(--gr)}
 /* very dark black theme, thin white lines between cards */
 html:root:root{--bg:#000;--pn:#050505;--tx:#e6e8ec;--mu:#8b93a3;--gr:rgba(255,255,255,.22);--ln:rgba(255,255,255,.6);color-scheme:dark}
 .box,.card{border:1px solid var(--ln)}header{border-bottom:1px solid var(--ln)}
@@ -38,13 +42,15 @@ html:root:root{--bg:#000;--pn:#050505;--tx:#e6e8ec;--mu:#8b93a3;--gr:rgba(255,25
  <span style="flex:1"></span><span class="mu" id="cnt"></span><a href="/">← Chart</a></header>
 
 <div class="tab on" id="t_list">
+ <div class="bar" id="stl"></div><div class="bar" id="chips"></div>
  <div class="bar"><select id="fy"><option value="">All symbols</select><select id="fs"><option value="">Open + ended<option>open<option>ended</select>
   <select id="fv"><option value="">Any verdict<option value="none">not judged yet<option value="right">right<option value="partly">partly<option value="wrong">wrong</select>
   <input id="fq" placeholder="Search title / text / notes" style="min-width:200px"></div>
  <div class="grid"><div class="box" id="lst"></div><div class="box" id="det"><div class="mu">Select an analysis on the left.</div></div></div>
+ <div class="box" id="ovl"><div class="mu">Looking for overlapping levels / ranges...</div></div>
 </div>
 
-<div class="tab" id="t_stats"><div id="stats" class="box"><div class="mu">Loading…</div></div></div>
+<div class="tab" id="t_stats"><div class="bar"><select id="sst"><option value="">All strategies<option value="none">no strategy tag</select><span class="mu">Frequent points can be counted for one strategy only.</span></div><div id="stats" class="box"><div class="mu">Loading…</div></div></div>
 <div id="toast"></div>
 <datalist id="tags"></datalist>
 
@@ -55,32 +61,63 @@ const J=(p,m,b)=>fetch(API+p,{method:m||'GET',headers:{'content-type':'applicati
 const TFMIN={'1':1,'5':5,'15':15,'60':60,'240':240,D:1440,W:10080,M:43200},TFN={'1':'1m','5':'5m','15':'15m','60':'1h','240':'4h',D:'1D',W:'1W',M:'1M'};
 const dt=t=>t?new Date(t).toLocaleString([],{year:'2-digit',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
 const COLN={g2:'Good · strong',g1:'Good · light',r2:'Bad · strong',r1:'Bad · light'},VERD={right:'✔ right',partly:'~ partly',wrong:'✘ wrong'};
-let ALL=[],DUE=new Set(),SEL=null,SELR=null,T1=0;
+/* strategy tags: same colours as the chart (chart.html STCOL) */
+const STC={aasc:'#3b82f6',g_tcp:'#f59e0b',g_aligator:'#22c55e',g_arzineh:'#a855f7',g_me:'#ef4444',g_saman:'#06b6d4',g_mra:'#ec4899'};
+const STN={aasc:'AASC',g_tcp:'G-TCP',g_aligator:'G-Aligator',g_arzineh:'G-Arzineh',g_me:'G-Me',g_saman:'G-Saman',g_mra:'G-MRA'};
+const stc=id=>STC[id]||'#8b93a3',stn=id=>STN[id]||id||'';
+const stPill=id=>id?`<span class="pill" style="background:${stc(id)};color:#fff;font-weight:700">${esc(stn(id))}</span>`:'<span class="pill">no strategy</span>';
+const stOpts=sel=>Object.keys(STN).map(id=>`<option value="${id}"${sel===id?' selected':''}>● ${esc(stn(id))}</option>`).join('');
+let ALL=[],DUE=new Set(),SEL=null,SELR=null,T1=0,STSEL='',OVD=30;
 const cur=()=>ALL.find(a=>a.id===SEL)||null;
 function msg(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(T1);T1=setTimeout(()=>e.style.display='none',2600)}
 const fill=(sel,vals)=>{const f=sel.options[0];sel.innerHTML='';sel.appendChild(f);vals.forEach(v=>{const o=document.createElement('option');o.textContent=v;sel.appendChild(o)})};
 
 async function load(){let due;try{[ALL,due]=await Promise.all([J('/api/analysis?limit=1000'),J('/api/analysis/due')])}catch(e){$('cnt').textContent='Analysis server offline: '+e.message;return}
+ try{const t=await J('/api/strategy/tree');(t.strategies||[]).filter(s=>s.forward).forEach(s=>{STN[s.id]=s.id==='aasc'?'AASC':s.name})}catch(e){}
+ {const s=$('sst'),v=s.value;s.innerHTML='<option value="">All strategies<option value="none">no strategy tag'+stOpts('');s.value=v}
  DUE=new Set(due.map(d=>d.id));fill($('fy'),[...new Set(ALL.map(a=>a.symbol))].sort());
  const q=+new URLSearchParams(location.search).get('id');if(q&&ALL.some(a=>a.id===q))SEL=q;
- $('cnt').textContent=ALL.length+' analyses'+(DUE.size?' · '+DUE.size+' to review':'');renderList();renderDet();tagList()}
+ $('cnt').textContent=ALL.length+' analyses'+(DUE.size?' · '+DUE.size+' to review':'');renderStrategies();renderList();renderDet();tagList();loadOverlaps()}
 function tagList(){const s=new Set();ALL.forEach(a=>(a.highlights||[]).forEach(h=>h.tag&&s.add(h.tag)));$('tags').innerHTML=[...s].sort().map(t=>`<option value="${esc(t)}">`).join('')}
 
 /* ---------------- list ---------------- */
-function filt(){const q=$('fq').value.trim().toLowerCase();return ALL.filter(a=>(!$('fy').value||a.symbol===$('fy').value)&&(!$('fs').value||a.status===$('fs').value)&&
- (!$('fv').value||($('fv').value==='none'?!a.verdict:a.verdict===$('fv').value))&&(!q||((a.title||'')+' '+(a.text||'')+' '+(a.review||'')+' '+(a.highlights||[]).map(h=>h.tag+' '+h.note).join(' ')).toLowerCase().includes(q)))}
-function renderList(){const L=filt();$('lst').innerHTML=L.map(a=>`<div class="row${SEL===a.id?' sel':''}" data-id="${a.id}"><b>#${a.id} ${esc(a.symbol)}</b> <span class="mu">${esc(TFN[a.tf]||a.tf)} · ${esc(dt(a.created_ts))}</span>${a.status==='open'?'<span class="pill">OPEN</span>':''}${DUE.has(a.id)?'<span class="pill blink">⏰ review</span>':''}${a.verdict?'<span class="pill">'+VERD[a.verdict]+'</span>':''}<br><span class="mu">${esc(a.title||(a.text||'').slice(0,60)||'(no text)')} · ${(a.highlights||[]).length} highlights</span></div>`).join('')||'<div class="mu">No analyses match.</div>'}
+function filt(){const q=$('fq').value.trim().toLowerCase(),st=STSEL;return ALL.filter(a=>(!$('fy').value||a.symbol===$('fy').value)&&(!$('fs').value||a.status===$('fs').value)&&
+ (!st||(a.strategy||'')===(st==='none'?'':st))&&
+ (!$('fv').value||($('fv').value==='none'?!a.verdict:a.verdict===$('fv').value))&&(!q||((a.title||'')+' '+(a.text||'')+' '+(a.review||'')+' '+stn(a.strategy)+' '+(a.highlights||[]).map(h=>h.tag+' '+h.note).join(' ')).toLowerCase().includes(q)))}
+const dayOf=ts=>new Date(ts).toLocaleDateString('en-US',{weekday:'short',year:'numeric',month:'short',day:'numeric'});
+function renderList(){const L=filt().slice().sort((a,b)=>b.created_ts-a.created_ts);let day='',h='';
+ L.forEach(a=>{const d=dayOf(a.created_ts);if(d!==day){day=d;h+=`<div class="dh">📅 ${esc(d)} <span class="mu" style="font-weight:400">${L.filter(z=>dayOf(z.created_ts)===d).length} analyses</span></div>`}
+  h+=`<div class="row${SEL===a.id?' sel':''}" data-id="${a.id}">${stPill(a.strategy)}<b>#${a.id} ${esc(a.symbol)}</b> <span class="mu">${esc(TFN[a.tf]||a.tf)} · ${esc(new Date(a.created_ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}</span>${a.status==='open'?'<span class="pill">OPEN</span>':''}${DUE.has(a.id)?'<span class="pill blink">⏰ review</span>':''}${a.verdict?'<span class="pill">'+VERD[a.verdict]+'</span>':''}<br><span class="mu">${esc(a.title||(a.text||'').slice(0,60)||'(no text)')} · ${(a.highlights||[]).length} highlights</span></div>`});
+ $('lst').innerHTML=h||'<div class="mu">No analyses match.</div>'}
+/* strategies first; after a click the assets analysed in that strategy are listed */
+function renderStrategies(){const cnt={},syms={};ALL.forEach(a=>{const k=a.strategy||'none';cnt[k]=(cnt[k]||0)+1;(syms[k]=syms[k]||new Set()).add(a.symbol)});
+ const ids=Object.keys(STN).concat(cnt.none?['none']:[]);
+ $('stl').innerHTML=`<button class="stc${STSEL===''?' on':''}" data-st="">All strategies <span class="mu">${ALL.length}</span></button>`+ids.map(id=>`<button class="stc${STSEL===id?' on':''}" data-st="${id}" style="border-left:8px solid ${id==='none'?'var(--gr)':stc(id)}">${id==='none'?'No strategy':esc(stn(id))} <span class="mu">${cnt[id]||0} analyses · ${syms[id]?syms[id].size:0} assets</span></button>`).join('');
+ const ch=$('chips');if(!STSEL){ch.innerHTML='';return}
+ const m={};ALL.filter(a=>(a.strategy||'')===(STSEL==='none'?'':STSEL)).forEach(a=>{m[a.symbol]=(m[a.symbol]||0)+1});const cur_=$('fy').value;
+ ch.innerHTML='<span class="mu">Assets in '+(STSEL==='none'?'untagged analyses':esc(stn(STSEL)))+':</span> <button class="chip'+(cur_?'':' on')+'" data-sy="">all</button>'+(Object.keys(m).sort().map(s=>`<button class="chip${cur_===s?' on':''}" data-sy="${esc(s)}">${esc(s)} <span class="mu">${m[s]}</span></button>`).join('')||' <span class="mu">none yet</span>')}
+$('stl').onclick=e=>{const b=e.target.closest('[data-st]');if(!b)return;STSEL=b.dataset.st;$('fy').value='';renderStrategies();renderList();loadOverlaps()};
+$('chips').onclick=e=>{const b=e.target.closest('[data-sy]');if(!b)return;$('fy').value=b.dataset.sy;renderStrategies();renderList()};
+/* overlaps: levels (price +- re-arm %) and ranges of DIFFERENT analyses that share a price interval, same asset */
+async function loadOverlaps(){const el=$('ovl');let r;try{r=await J('/api/analysis/overlaps?days='+OVD+(STSEL&&STSEL!=='none'?'&strategy='+encodeURIComponent(STSEL):''))}catch(e){el.innerHTML='<div class="mu">Overlaps: '+esc(e.message)+'</div>';return}
+ const fm=v=>Number(v).toLocaleString(undefined,{maximumFractionDigits:8});
+ el.innerHTML=`<div class="form"><b>⚠ Overlapping levels / ranges between analyses</b><span class="mu">look back</span><select id="ovD">${[7,14,30,90,365].map(d=>`<option value="${d}"${d===OVD?' selected':''}>${d} days</option>`).join('')}</select><span class="mu">${r.analyses_with_marks} analyses with levels / ranges${STSEL&&STSEL!=='none'?' · only zones that involve '+esc(stn(STSEL)):''}</span></div>`+
+  (r.overlaps.length?r.overlaps.map(o=>`<div class="ov"><b>${esc(o.symbol)}</b> · overlap zone <b>${fm(o.lo)} - ${fm(o.hi)}</b> · strategies: ${[...new Set(o.members.map(m=>m.strategy))].map(s=>stPill(s)).join(' ')}<div class="mu">${o.members.map(m=>`${esc(stn(m.strategy)||'no strategy')} <a href="#" data-sel="${m.analysis_id}">#${m.analysis_id}</a> (${esc(dt(m.created_ts))}): ${esc(m.text)}`).join('<br>')}</div></div>`).join(''):'<div class="mu">No overlaps found in this period.</div>')}
+$('ovl').onclick=e=>{const a=e.target.closest('[data-sel]');if(a){e.preventDefault();SEL=+a.dataset.sel;renderList();renderDet()}};
+$('ovl').onchange=e=>{if(e.target.id==='ovD'){OVD=+e.target.value;loadOverlaps()}};
 $('lst').onclick=e=>{const r=e.target.closest('.row');if(r){SEL=+r.dataset.id;SELR=null;renderList();renderDet()}};
-['fy','fs','fv'].forEach(i=>$(i).onchange=renderList);$('fq').oninput=renderList;
+['fy','fs','fv'].forEach(i=>$(i).onchange=()=>{renderStrategies();renderList()});$('fq').oninput=renderList;
 
 /* ---------------- detail ---------------- */
 function renderText(a){const t=a.text||'',H=(a.highlights||[]).slice().sort((x,y)=>x.s-y.s);let o='',i=0;H.forEach(h=>{o+=esc(t.slice(i,h.s))+`<mark class="hl ${h.c}" data-h="${esc(h.id)}" title="${esc(COLN[h.c])}${h.tag?' · '+esc(h.tag):''}">${esc(t.slice(h.s,h.e))}</mark>`;i=h.e});return o+esc(t.slice(i))||'<span class="mu">(no text written)</span>'}
 function link(a){return `/?sym=${encodeURIComponent(a.symbol)}&tf=${TFMIN[a.tf]||15}&t=${a.created_ts}${a.ended_ts?'&te='+a.ended_ts:''}&an=${a.id}`}
 function renderDet(){const a=cur(),d=$('det');if(!a){d.innerHTML='<div class="mu">Select an analysis on the left.</div>';return}
  const kinds={},ended=a.status==='ended';(a.items||[]).forEach(o=>{kinds[o.k]=(kinds[o.k]||0)+1});
- d.innerHTML=`<h3 style="margin:0">#${a.id} ${esc(a.symbol)} · ${esc(TFN[a.tf]||a.tf)} ${a.status==='open'?'<span class="pill">OPEN</span>':''}</h3>
+ const sib=a.grp?ALL.filter(z=>z.grp===a.grp&&z.id!==a.id):[];
+ d.innerHTML=`<h3 style="margin:0">${stPill(a.strategy)} #${a.id} ${esc(a.symbol)} · ${esc(TFN[a.tf]||a.tf)} ${a.status==='open'?'<span class="pill">OPEN</span>':''}</h3>
  <div class="mu">started ${esc(dt(a.created_ts))} · ${ended?'ended '+esc(dt(a.ended_ts)):'still open'} · drawings: ${Object.entries(kinds).map(([k,n])=>n+' '+k).join(', ')||'none'}${a.reviewed_ts?' · last reviewed '+esc(dt(a.reviewed_ts)):''}</div>
- <div class="form"><a href="${link(a)}" target="_blank"><button>Show analysis in chart ↗</button></a><button id="bRev" title="Resets the 6-hour review reminder">Reviewed ✓</button><button id="bDel">Delete</button></div>
+ ${sib.length?`<div class="mu">Same analysis session (other assets): ${sib.map(z=>`<a href="#" data-sel="${z.id}">${stPill(z.strategy)}#${z.id} ${esc(z.symbol)}</a>`).join(' · ')}</div>`:''}
+ <div class="form"><select id="dSt" title="Strategy tag"><option value="">Strategy tag: none</option>${stOpts(a.strategy)}</select><a href="${link(a)}" target="_blank"><button>Show analysis in chart ↗</button></a><button id="bRev" title="Resets the 6-hour review reminder">Reviewed ✓</button><button id="bDel">Delete</button></div>
  <input id="dTi" value="${esc(a.title||'')}" placeholder="Title" style="width:100%;box-sizing:border-box">
  <h4>Analysis text</h4>
  ${ended?`<div class="form"><span class="mu">Select text, then choose:</span>${Object.entries(COLN).map(([c,n])=>`<button class="cb ${c}" data-c="${c}">${n}</button>`).join('')}<span class="mu" id="selInfo"></span></div>`:'<div class="mu">End the analysis on the chart (End analysis) to highlight its text.</div>'}
@@ -88,7 +125,7 @@ function renderDet(){const a=cur(),d=$('det');if(!a){d.innerHTML='<div class="mu
  <h4>Highlights (good points green, bad points red)</h4><div id="hls"></div>
  <h4>My review</h4><div class="form"><select id="dV"><option value="">Verdict: not judged yet</option><option value="right">✔ the analysis was right</option><option value="partly">~ partly right</option><option value="wrong">✘ wrong</option></select></div>
  <textarea id="dR" rows="6" placeholder="Mistakes, inferences, what I noted well..." style="width:100%;box-sizing:border-box">${esc(a.review||'')}</textarea>`;
- $('dV').value=a.verdict||'';renderHls()}
+ $('dV').value=a.verdict||'';const ds=$('dSt');if(ds){ds.value=a.strategy||'';ds.style.borderLeft='8px solid '+(a.strategy?stc(a.strategy):'var(--gr)')}renderHls()}
 function renderHls(){const a=cur();if(!a)return;const t=a.text||'';$('hls').innerHTML=(a.highlights||[]).map(h=>`<div class="hrow" data-h="${esc(h.id)}"><span class="mu">${['g2','g1','r2','r1'].map(c=>`<button class="cb sm ${c}" data-set="${c}" title="${COLN[c]}"${h.c===c?' style="outline:2px solid var(--tx)"':''}>&nbsp;</button>`).join(' ')}</span><input data-f="tag" list="tags" placeholder="short tag (e.g. ignored volume)" value="${esc(h.tag)}"><input data-f="note" placeholder="note" value="${esc(h.note)}"><button data-del="1" title="Remove highlight">✕</button><div class="ex">"${esc(t.slice(h.s,h.e))}"</div></div>`).join('')||'<div class="mu">No highlights yet.</div>'}
 let svT=0;function saveHL(re){const a=cur();if(!a)return;clearTimeout(svT);svT=setTimeout(async()=>{try{const r=await J('/api/analysis/'+a.id,'PATCH',{highlights:a.highlights});a.highlights=r.highlights;if(re){renderDet()}renderList();tagList()}catch(e){msg('Not saved: '+e.message)}},re?0:600)}
 function patch(a,b){return J('/api/analysis/'+a.id,'PATCH',b).then(r=>{Object.assign(a,r);return r}).catch(e=>msg('Not saved: '+e.message))}
@@ -98,7 +135,8 @@ function addHl(c){const a=cur();if(!a||a.status!=='ended')return;if(!SELR){msg('
  if((a.highlights||[]).some(h=>s<h.e&&e>h.s)){msg('This overlaps an existing highlight - change or delete that one first');return}
  a.highlights=(a.highlights||[]).concat([{id:'h'+Date.now().toString(36),s,e,c,tag:'',note:''}]);SELR=null;getSelection().removeAllRanges();saveHL(true)}
 $('det').addEventListener('mouseup',e=>{if(e.target.closest('#txt')){SELR=selOffsets();const i=$('selInfo');if(i)i.textContent=SELR?(SELR.e-SELR.s)+' characters selected':''}});
-$('det').onclick=async e=>{const a=cur();if(!a)return;const cb=e.target.closest('.cb[data-c]');if(cb){addHl(cb.dataset.c);return}
+$('det').onclick=async e=>{const a=cur();if(!a)return;const sl=e.target.closest('[data-sel]');if(sl){e.preventDefault();SEL=+sl.dataset.sel;renderList();renderDet();return}
+ const cb=e.target.closest('.cb[data-c]');if(cb){addHl(cb.dataset.c);return}
  const mk=e.target.closest('mark.hl');if(mk){const r=document.querySelector(`.hrow[data-h="${CSS.escape(mk.dataset.h)}"]`);if(r){r.scrollIntoView({block:'center'});r.classList.add('flash');setTimeout(()=>r.classList.remove('flash'),1200);const i=r.querySelector('[data-f=tag]');i&&i.focus()}return}
  const row=e.target.closest('.hrow'),h=row&&(a.highlights||[]).find(z=>z.id===row.dataset.h);
  if(h&&e.target.closest('[data-set]')){h.c=e.target.closest('[data-set]').dataset.set;saveHL(true);return}
@@ -108,14 +146,17 @@ $('det').onclick=async e=>{const a=cur();if(!a)return;const cb=e.target.closest(
 $('det').oninput=e=>{const a=cur();if(!a)return;const row=e.target.closest('.hrow');
  if(row&&e.target.dataset.f){const h=a.highlights.find(z=>z.id===row.dataset.h);if(h){h[e.target.dataset.f]=e.target.value;saveHL(false)}return}
  if(e.target.id==='dR'){clearTimeout(svT);svT=setTimeout(()=>patch(a,{review:e.target.value}),600)}else if(e.target.id==='dTi'){clearTimeout(svT);svT=setTimeout(()=>patch(a,{title:e.target.value}).then(renderList),600)}};
-$('det').onchange=e=>{const a=cur();if(a&&e.target.id==='dV')patch(a,{verdict:e.target.value}).then(renderList)};
+$('det').onchange=e=>{const a=cur();if(!a)return;if(e.target.id==='dV')patch(a,{verdict:e.target.value}).then(renderList);else if(e.target.id==='dSt')patch(a,{strategy:e.target.value}).then(()=>{renderList();renderDet()})};
 
 /* ---------------- frequent good / bad points ---------------- */
-async function loadStats(){let s;try{s=await J('/api/analysis/stats')}catch(e){$('stats').innerHTML='<div class="mu">'+esc(e.message)+'</div>';return}
+async function loadStats(){let s;const st=$('sst').value;try{s=await J('/api/analysis/stats'+(st?'?strategy='+encodeURIComponent(st):''))}catch(e){$('stats').innerHTML='<div class="mu">'+esc(e.message)+'</div>';return}
  const n=s.analyses||0,pc=v=>n?Math.round(100*v/n)+'%':'—',tbl=(rows,cls)=>`<table><tr><th>Point (tag)</th><th>Times</th><th>Strong</th><th>In analyses</th></tr>${rows.map(r=>`<tr><td><span class="pill ${cls}">&nbsp;</span> ${esc(r.tag)}</td><td><b>${r.count}</b></td><td>${r.strong}</td><td>${r.analyses.map(i=>`<a href="#" data-open="${i}">#${i}</a>`).join(' ')}</td></tr>`).join('')||'<tr><td colspan="4" class="mu">Nothing highlighted yet.</td></tr>'}</table>`;
- $('stats').innerHTML=`<div class="cards"><div class="card"><b>${n}</b><span class="mu">analyses</span></div><div class="card"><b>${s.reviewed}</b><span class="mu">reviewed</span></div><div class="card"><b class="up">${pc(s.verdicts.right)}</b><span class="mu">right</span></div><div class="card"><b>${pc(s.verdicts.partly)}</b><span class="mu">partly</span></div><div class="card"><b class="dn">${pc(s.verdicts.wrong)}</b><span class="mu">wrong</span></div><div class="card"><b>${pc(s.verdicts[''])}</b><span class="mu">not judged</span></div></div>
+ const bs=Object.entries(s.by_strategy||{}).map(([id,c])=>`<div class="card" style="border-left:6px solid ${id?stc(id):'var(--gr)'}"><b>${c}</b><span class="mu">${id?esc(stn(id)):'no strategy tag'}</span></div>`).join('');
+ $('stats').innerHTML=`<div class="cards"><div class="card"><b>${n}</b><span class="mu">analyses${st?' (this strategy)':''}</span></div><div class="card"><b>${s.reviewed}</b><span class="mu">reviewed</span></div><div class="card"><b class="up">${pc(s.verdicts.right)}</b><span class="mu">right</span></div><div class="card"><b>${pc(s.verdicts.partly)}</b><span class="mu">partly</span></div><div class="card"><b class="dn">${pc(s.verdicts.wrong)}</b><span class="mu">wrong</span></div><div class="card"><b>${pc(s.verdicts[''])}</b><span class="mu">not judged</span></div></div>
+ <h4>Analyses per strategy</h4><div class="cards">${bs||'<span class="mu">—</span>'}</div>
  <p class="mu">Tags come from the highlights: give the same short tag to the same kind of point (e.g. "ignored volume") and it is counted here.</p>
  <div class="two"><div><h4 class="up">Good points I repeat</h4>${tbl(s.good,'g2')}</div><div><h4 class="dn">Mistakes I repeat</h4>${tbl(s.bad,'r2')}</div></div>`}
+$('sst').onchange=loadStats;
 $('stats').onclick=e=>{const a=e.target.closest('[data-open]');if(a){e.preventDefault();SEL=+a.dataset.open;document.querySelector('[data-tab=list]').click();renderList();renderDet()}};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='t_'+b.dataset.tab));if(b.dataset.tab==='stats')loadStats()});
 load();

@@ -22,13 +22,14 @@ canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;direct
 .mu{color:var(--mu)}
 #toasts{position:fixed;top:60px;left:10px;display:flex;flex-direction:column;gap:6px;z-index:9}
 .toast{background:var(--wr);color:#fff;padding:8px 12px;border-radius:6px}
+.toast.p{background:#7c3aed}
 #wl{width:350px;display:none;flex-direction:column;background:var(--pn);direction:ltr;min-width:0;border-inline-start:1px solid var(--gr)}#wl.open{display:flex}
 #wtabs{display:flex;gap:4px;overflow-x:auto;padding:6px;flex:none}#wtabs button{white-space:nowrap}#wtb{padding:0 6px 6px;display:flex;flex-wrap:wrap;gap:4px;flex:none}#wtb input{width:48%;box-sizing:border-box}#wtb #wadd{width:100%}
 #wscroll{flex:1;overflow:auto}#wl table{width:100%;border-collapse:collapse;font-size:12px}#wl th{position:sticky;top:0;background:var(--pn);color:var(--mu);font-weight:400;text-align:left;padding:3px 4px}#wl th:nth-child(n+2){text-align:right}#wl td{padding:4px;border-top:1px solid var(--gr)}#wl td:nth-child(n+2){direction:ltr;text-align:right}#wl tr[data-s]:not([data-s=""]){cursor:pointer}#wl tr:hover td{background:var(--bg)}
 select{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--gr);border-radius:4px}input[type=checkbox]{width:auto}
 .gut{width:6px;cursor:col-resize;background:var(--gr);flex:none;touch-action:none}.gut:hover,.gut.on{background:var(--ac)}#hint{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;padding:6px 14px;border-radius:6px;font-weight:600;font-size:13px;color:#fff;max-width:92%;text-align:center;pointer-events:none;display:none;box-shadow:0 2px 10px #0006}#pm .oc{display:block;width:100%;text-align:left;margin:4px 0;padding:6px 8px;line-height:1.35}
 #pm{position:fixed;left:50%;top:70px;transform:translateX(-50%);width:340px;max-width:94vw;background:var(--pn);border:1px solid var(--gr);border-radius:8px;padding:12px;z-index:30;display:none;direction:ltr;box-shadow:0 8px 30px #0007}#pm input,#pm select,#pm textarea{width:100%;box-sizing:border-box;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--gr);border-radius:4px;padding:3px 6px}#pm .it span{white-space:nowrap}#pm .it input,#pm .it select{width:150px}.ii{border-top:1px solid var(--gr);padding:3px 0}#side a{color:var(--ac);cursor:pointer}
-.bd{font-style:normal;font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px;margin-left:5px;color:#fff;vertical-align:middle;cursor:default}.bd.y{background:#eab308;color:#000;cursor:pointer}.bd.g{background:#16a34a;cursor:pointer}.bd.b{background:#2563eb}.blink{animation:bl 1s steps(2,start) infinite}@keyframes bl{50%{opacity:.1}}.toast.g{background:var(--up)}
+.bd{font-style:normal;font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px;margin-left:5px;color:#fff;vertical-align:middle;cursor:default}.bd.y{background:#eab308;color:#000;cursor:pointer}.bd.g{background:#16a34a;cursor:pointer}.bd.b{background:#2563eb}.bd.p{background:#a855f7}.blink{animation:bl 1s steps(2,start) infinite}@keyframes bl{50%{opacity:.1}}.toast.g{background:var(--up)}
 #sw{position:relative}#sym{width:150px;font-weight:700}#sg{position:absolute;top:100%;left:0;z-index:20;background:var(--bg);border:1px solid var(--gr);border-radius:6px;min-width:270px;max-height:340px;overflow:auto;display:none;direction:ltr}.sgi{padding:5px 10px;display:flex;justify-content:space-between;cursor:pointer;gap:14px}.sgi.a,.sgi:hover{background:var(--pn)}
 @media(max-width:700px){#main{flex-direction:column}#wl{width:auto!important;max-height:42%}#side{width:auto!important}.gut{display:none}#side{width:auto;max-height:28%}input{width:140px}}
 .sgr:hover{background:rgba(128,128,128,.15)}#sgp select,#sgp button,#spp button{font-size:11px}.sgr.sel{background:rgba(250,204,21,.2)}#sgPick.on{background:#f59e0b;color:#000}
@@ -63,7 +64,7 @@ html:root:root{--bg:#000;--pn:#050505;--tx:#e6e8ec;--mu:#8b93a3;--gr:rgba(255,25
  <span id="sw"><input id="sym" placeholder="Search asset: btc, eth, sol ..." autocomplete="off"><div id="sg"></div></span><span class="sep"></span>
  <span id="tfs"></span><span class="sep"></span>
  <button id="tLG" title="Long position: choose how to enter, then click Entry, Stop, Target">Long</button><button id="tSH" title="Short position: choose how to enter, then click Entry, Stop, Target">Short</button><button id="tSL" title="Sketch a paper Long position (no account, no journal)">Sketch Long</button><button id="tSS" title="Sketch a paper Short position">Sketch Short</button><span class="sep"></span>
- <span id="dmw" style="position:relative;display:inline-block"><button id="tDR" title="Drawing tools: support/resistance, ranges, trend lines, ruler, arrows, pen">Drawing tools ▾</button><div id="dmenu"><button id="tSR">Support / Resistance</button><button id="tZN">Range</button><button id="tTS">Trend S/R</button><button id="tTZ">Trend Range</button><button id="tRL">Ruler</button><button id="tAR" title="Arrow: click the start, then the end (arrow head). Hold Shift while clicking to chain arrows (waves).">Arrow</button><button id="tAX" title="Extended arrow: like Arrow, the line continues (faint) to the edge of the chart">Ext. arrow</button><button id="tPN" title="Pen: press and drag to draw freely (Esc to stop)">Pen</button><div class="it"><span class="mu">Colour / width</span><input type="color" id="dxC" value="#f59e0b" title="Drawing colour (also recolours the selected drawing)" style="width:26px;height:22px;padding:0;vertical-align:middle"><select id="dxW" title="Drawing width"><option value="1">1px</option><option value="2">2px</option><option value="3">3px</option><option value="5">5px</option></select></div></div></span><span class="sep"></span>
+ <span id="dmw" style="position:relative;display:inline-block"><button id="tDR" title="Drawing tools: support/resistance, ranges, trend lines, ruler, arrows, line, box, text, pen">Drawing tools ▾</button><div id="dmenu"><button id="tSR">Support / Resistance</button><button id="tZN">Range</button><button id="tTS">Trend S/R</button><button id="tTZ">Trend Range</button><button id="tRL">Ruler</button><button id="tAR" title="Arrow: click the start, then the end (arrow head). Hold Shift while clicking to chain arrows (waves).">Arrow</button><button id="tAX" title="Extended arrow: like Arrow, the line continues (faint) to the edge of the chart">Ext. arrow</button><button id="tLN" title="Line: click the start, then the end">Line</button><button id="tBX" title="Box: click two opposite corners">Box</button><button id="tTX" title="Text: click where the label goes, then type">Text</button><button id="tPN" title="Pen: press and drag to draw freely (Esc to stop)">Pen</button><div class="it"><span class="mu">Colour / width</span><input type="color" id="dxC" value="#f59e0b" title="Drawing colour (also recolours the selected drawing)" style="width:26px;height:22px;padding:0;vertical-align:middle"><select id="dxW" title="Drawing width"><option value="1">1px</option><option value="2">2px</option><option value="3">3px</option><option value="5">5px</option></select></div></div></span><span class="sep"></span>
  <button id="tBT" title="Manual backtest: replay a hidden random period candle by candle (dates are never shown)">Backtest</button><button id="tAN" title="Analyse chart: write your analysis and draw text / lines / boxes / arrows on the chart. Finish with End analysis.">Analyse chart</button><button id="tSG" title="Give a signal (Long / Short): saved automatically as a forward test of G-Me">Signal</button><span class="sep"></span>
  <button id="bLg" title="Logarithmic price scale (equal % moves look equal)">Log</button><button id="tAL">Alert</button><button id="tW">Watchlist</button><button id="tST" title="Strategies, offline test and backtest" onclick="location.href=(location.protocol==='file:'?'http://127.0.0.1:5000':'')+'/strategies'">Strategies</button><span class="sep"></span>
  <input id="url" placeholder="Custom WebSocket wss://...">
@@ -76,7 +77,7 @@ html:root:root{--bg:#000;--pn:#050505;--tx:#e6e8ec;--mu:#8b93a3;--gr:rgba(255,25
 <div id="g2" class="gut"></div><div id="side"><div id="anDue"></div><h4>Support / Resistance <span class="mu">(re-arming 🔔)</span></h4><div id="lv"></div><h4>Ranges</h4><div id="zn"></div><h4>Oscillator levels</h4><div id="pl"></div><h4>Price alerts (one-shot, unlimited)</h4><div id="al"></div>
 <h4>Alarm defaults (per-line values override)</h4><div class="it"><span>Touch tolerance %</span><input id="ctol" type="number" step="0.01" min="0" style="width:60px"></div><div class="it"><span>Re-arm distance %</span><input id="crea" type="number" step="0.01" min="0" style="width:60px"></div>
 <h4>Chart</h4><div class=it><span>Visible bars</span><input id="vbars" type="number" min="10" max="1000" style="width:70px"></div><div class=it><span>History bars</span><input id="hbars" type="number" min="100" max="1000" style="width:70px"></div><div class=it><label><input type="checkbox" id="scl"> Show closed positions</label></div><div class=it><label><input type="checkbox" id="ssg"> Show strategy signals</label></div><div class="mu" style="font-size:10px">Drag the price axis to change the vertical scale · double-click it for auto.</div>
-<h4>Positions <a id="jl" target="_blank" style="font-size:11px;font-weight:400">Open journal ↗</a></h4><div id="pos"></div><h4>Indicators</h4><div id="ind"></div><h4>Strategy signals <span class="mu" style="font-weight:400;font-size:11px">(AASC: backtest + offline test, notes)</span></h4><div id="sgp" style="font-size:11px"></div><h4>Sketch positions <span class="mu" style="font-weight:400;font-size:11px">(paper Long / Short)</span></h4><div id="spp" style="font-size:11px"></div><h4>Drawings <span class="mu" style="font-weight:400;font-size:11px">(arrow / pen)</span></h4><div id="dxp" style="font-size:11px"></div><h4>Analysis <a href="/analyses" target="_blank" style="font-size:11px;font-weight:400">Open Analyses ↗</a></h4><div id="anp" style="font-size:11px"></div><h4 id="btH" style="display:none">Backtest</h4><div id="btp" style="font-size:11px"></div><h4>Waves <span class="mu" style="font-weight:400;font-size:11px">(Swings indicator)</span></h4><div id="wv" class="mu" style="font-size:11px">Add the indicator "Swings (waves)" above.</div><h4>Trading sessions</h4><div id="ses"></div><h4>Custom WebSocket format</h4><div class="mu" style="font-size:11px;direction:ltr">{"t":1700000000000,"o":1,"h":2,"l":0.5,"c":1.5,"v":10}<br>1-minute candle; repeating the same t = live update. Arrays and plain ticks {"p":..,"q":..} also work.</div></div></div>
+<h4>Positions <a id="jl" target="_blank" style="font-size:11px;font-weight:400">Open journal ↗</a></h4><div id="pos"></div><h4>Indicators</h4><div id="ind"></div><h4>Strategy signals <span class="mu" style="font-weight:400;font-size:11px">(AASC: backtest + offline test, notes)</span></h4><div id="sgp" style="font-size:11px"></div><div id="aasc" style="font-size:11px;margin:4px 0"></div><h4>Sketch positions <span class="mu" style="font-weight:400;font-size:11px">(paper Long / Short)</span></h4><div id="spp" style="font-size:11px"></div><h4>Drawings <span class="mu" style="font-weight:400;font-size:11px">(arrow / pen)</span></h4><div id="dxp" style="font-size:11px"></div><h4>Analysis <a href="/analyses" target="_blank" style="font-size:11px;font-weight:400">Open Analyses ↗</a></h4><div id="anp" style="font-size:11px"></div><h4 id="btH" style="display:none">Backtest</h4><div id="btp" style="font-size:11px"></div><h4>Waves <span class="mu" style="font-weight:400;font-size:11px">(Swings indicator)</span></h4><div id="wv" class="mu" style="font-size:11px">Add the indicator "Swings (waves)" above.</div><h4>Trading sessions</h4><div id="ses"></div><h4>Custom WebSocket format</h4><div class="mu" style="font-size:11px;direction:ltr">{"t":1700000000000,"o":1,"h":2,"l":0.5,"c":1.5,"v":10}<br>1-minute candle; repeating the same t = live update. Arrays and plain ticks {"p":..,"q":..} also work.</div></div></div>
 <div id="pm"></div><div id="toasts"></div>
 <script>
 const $=id=>document.getElementById(id),cv=$('cv');
@@ -92,7 +93,7 @@ let JUMP=null,HL=null,PICK=false,NT=[],SELID=null,TC={},TCreq=new Set(),SGsig=''
 var PINAN=0;try{const q=new URLSearchParams(location.search),t=+q.get('t'),k=TF.find(z=>z[1]===+q.get('tf'));if(q.get('sym'))sym=q.get('sym').toUpperCase();PINAN=+q.get('an')||0;BTRES=q.get('bt')||'';if(k)cur=k[0];
  if(q.get('sym')&&t){JUMP={sym,t,tf:cur,end:+q.get('te')||0,hist:false,done:false};HL={t};SELID=+q.get('sid')||null}}catch(e){}
 const LV=()=>S.lv.filter(l=>l.s===sym),AL=()=>S.al.filter(a=>a.s===sym),ZN=()=>S.zn.filter(z=>z.s===sym);
-const save=()=>{try{localStorage.setItem('chartlite',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem('chartlite',JSON.stringify(S))}catch(e){}try{anMarksSync()}catch(e){}};
 /* ---- indicator panes: add new oscillators here ---- */
 function rsi(a,p=14){const r=Array(a.length).fill(null);if(a.length<=p)return r;let g=0,l=0;for(let i=1;i<=p;i++){const d=a[i].c-a[i-1].c;d>=0?g+=d:l-=d}g/=p;l/=p;r[p]=l?100-100/(1+g/l):100;for(let i=p+1;i<a.length;i++){const d=a[i].c-a[i-1].c;g=(g*(p-1)+(d>0?d:0))/p;l=(l*(p-1)+(d<0?-d:0))/p;r[i]=l?100-100/(1+g/l):100}return r}
 function maArr(v,n,t){const r=Array(v.length).fill(null),f0=v.findIndex(q=>q!=null);if(f0<0)return r;
@@ -293,18 +294,18 @@ function connect(){const u=$('url').value.trim();if(!u)return;stop();sym='CUSTOM
  ws.onerror=()=>setSt('Connection error (if the page is hosted online it may be blocked; open it locally)');
  ws.onmessage=e=>{try{const m=JSON.parse(e.data);(Array.isArray(m)?m:[m]).forEach(ingest)}catch(_){}}}
 /* ---- levels & alarms ---- */
-function addLv(p){S.lv.push({id:uid(),s:sym,p,t:p>last?'R':'S',al:true,n:0,armed:Math.abs(p-last)/p*100>S.cfg.tol});save();renderL()}
-function addAl(p){S.al.push({id:uid(),s:sym,p,dir:p>=last?'up':'down',done:false});save();renderL()}
+function addLv(p){const o={id:uid(),s:sym,p,t:p>last?'R':'S',al:true,n:0,armed:Math.abs(p-last)/p*100>S.cfg.tol};anTag(o);S.lv.push(o);save();renderL()}
+function addAl(p){const o={id:uid(),s:sym,p,dir:p>=last?'up':'down',done:false};anTag(o);S.al.push(o);save();renderL()}
 function dl(k,id){S[k]=S[k].filter(x=>x.id!==id);save();renderL();sched()}
 function ensureAudio(){if(!AudioCtx){AudioCtx=new (window.AudioContext||window.webkitAudioContext)()}if(AudioCtx.state==='suspended')AudioCtx.resume();return AudioCtx}
 function beep(fr=880){try{const A=ensureAudio();if(!A)return;const o=A.createOscillator(),g=A.createGain();o.connect(g);g.connect(A.destination);o.frequency.value=fr;o.type='sine';g.gain.setValueAtTime(0.1,A.currentTime);g.gain.exponentialRampToValueAtTime(0.001,A.currentTime+0.35);o.start();o.stop(A.currentTime+0.4)}catch(e){}}
 function check(){checkAll()}
 function toast(t,c='y'){const d=document.createElement('div');d.className='toast '+c;d.textContent=t;$('toasts').appendChild(d);setTimeout(()=>d.remove(),7000)}
 const tgl=id=>{const l=S.lv.find(x=>x.id===id);l.al=l.al===false;save();renderL()};
-function addZn(a,b){S.zn.push({id:uid(),s:sym,lo:Math.min(a,b),hi:Math.max(a,b),in:false});save();renderL();checkAll()}
+function addZn(a,b){const o={id:uid(),s:sym,lo:Math.min(a,b),hi:Math.max(a,b),in:false};anTag(o);S.zn.push(o);save();renderL();checkAll()}
 function renderL(){const fa=document.activeElement;if(fa&&fa.dataset&&(fa.dataset.lt||fa.dataset.lr))return;
- $('lv').innerHTML=LV().map(l=>`<div class=it><span><b style="color:var(${l.t==='R'?'--dn':'--up'})">${l.t==='R'?'Resistance':'Support'}</b>${l.tr?' <span class=mu>trend</span>':''} ${f(l.p)}${l.n?` <span class=mu>×${l.n}</span>`:''}<br><span class=mu style="font-size:10px">${l.al===false?'alarm off':l.armed===false?'disarmed — waiting for re-arm':'armed'}</span><br><span class=mu style="font-size:10px">tol <input data-lt="${l.id}" type=number step=0.01 min=0 value="${l.tol!=null?l.tol:''}" placeholder="${S.cfg.tol}" style="width:50px"> re-arm <input data-lr="${l.id}" type=number step=0.01 min=0 value="${l.rearm!=null?l.rearm:''}" placeholder="${S.cfg.rearm}" style="width:50px"> %</span></span><span><button class="${l.al!==false?'on':''}" onclick="tgl('${l.id}')" title="Re-arming alarm on/off">🔔</button> <button onclick="dl('lv','${l.id}')">✕</button></span></div>`).join('')||'<div class=mu>—</div>';
- $('zn').innerHTML=ZN().map(z=>`<div class=it><span style="color:var(--ac)">${z.tr?'trend · ':''}${f(z.lo)} – ${f(z.hi)}${z.in?' ● inside':''}</span><button onclick="dl('zn','${z.id}')">✕</button></div>`).join('')||'<div class=mu>—</div>';
+ $('lv').innerHTML=LV().map(l=>`<div class=it><span><b style="color:var(${l.t==='R'?'--dn':'--up'})">${l.t==='R'?'Resistance':'Support'}</b>${l.tr?' <span class=mu>trend</span>':''}${anChip(l)} ${f(l.p)}${l.n?` <span class=mu>×${l.n}</span>`:''}<br><span class=mu style="font-size:10px">${l.al===false?'alarm off':l.armed===false?'disarmed — waiting for re-arm':'armed'}</span><br><span class=mu style="font-size:10px">tol <input data-lt="${l.id}" type=number step=0.01 min=0 value="${l.tol!=null?l.tol:''}" placeholder="${S.cfg.tol}" style="width:50px"> re-arm <input data-lr="${l.id}" type=number step=0.01 min=0 value="${l.rearm!=null?l.rearm:''}" placeholder="${S.cfg.rearm}" style="width:50px"> %</span></span><span><button class="${l.al!==false?'on':''}" onclick="tgl('${l.id}')" title="Re-arming alarm on/off">🔔</button> <button onclick="dl('lv','${l.id}')">✕</button></span></div>`).join('')||'<div class=mu>—</div>';
+ $('zn').innerHTML=ZN().map(z=>`<div class=it><span style="color:var(--ac)">${z.tr?'trend · ':''}${f(z.lo)} – ${f(z.hi)}${z.in?' ● inside':''}</span>${anChip(z)}<button onclick="dl('zn','${z.id}')">✕</button></div>`).join('')||'<div class=mu>—</div>';
  $('al').innerHTML=AL().map(a=>`<div class="it ${a.done?'mu':''}"><span>${a.dir==='up'?'▲':'▼'} ${f(a.p)}${a.done?' ✓ triggered':''}</span><button onclick="dl('al','${a.id}')">✕</button></div>`).join('')||'<div class=mu>—</div>';renderPL()}
 /* ---- drawing ---- */
 const sched=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
@@ -319,8 +320,38 @@ let SG=[],SGK='',_sy=0,SGPK='';
 async function loadSG(){const k=sym+'|'+cur;if(SGK!==k)SG=[];SGK=k;if(!sym||sym.startsWith('IDX:')||sym.startsWith('BT:')||sym==='DEMO'||sym==='CUSTOM')return;const tfm=TF.find(q=>q[0]===cur)[1];
  try{const [r,r2]=await Promise.all([fetch(LCWB+'/api/strategy/signals?symbol='+encodeURIComponent(sym)+'&tf='+tfm+'&limit=500'),fetch(LCWB+'/api/strategy/notes?setup_id=aasc_setup1&symbol='+encodeURIComponent(sym)+'&tf='+tfm+'&limit=500')]);
   if(!r.ok)return;const d=await r.json(),d2=r2.ok?await r2.json():{notes:[]};if(k===SGK){SG=d.signals||[];NT=d2.notes||[];const sg=SG.map(z=>z.id+z.result+z.bars+z.status).join(',');if(sg!==SGsig){SGsig=sg;TC={};TCreq.clear()}SGPK='';needTrades();sched()}}catch(e){}}
-function syncSG(){clearTimeout(_sy);_sy=setTimeout(()=>{try{const s=new Set();((WL&&WL.lists)||[]).forEach(l=>{if(l.type==='manual')(l.items||[]).forEach(x=>{if(/^[A-Z0-9]{4,20}$/.test(x))s.add(x)})});
+function syncSG(){clearTimeout(_sy);_sy=setTimeout(()=>{try{const s=new Set(),ok=x=>/^[A-Z0-9]{4,20}$/.test(x)&&x!=='DEMO'&&x!=='CUSTOM';((WL&&WL.lists)||[]).forEach(l=>{if(l.type==='manual')(l.items||[]).forEach(x=>{if(ok(x))s.add(x)});(ROWS[l.id]||[]).forEach(r=>{if(r.sym&&ok(r.sym))s.add(r.sym)})});
  if(s.size)fetch(LCWB+'/api/strategy/assets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symbols:[...s]})}).catch(()=>{})}catch(e){}},1500)}
+/* ---- AASC notifications: 15m candles that are FORMING right now in any watchlist asset (server: aasc_alerts.py) ---- */
+const AASC_TXT='An AASC candle is forming in {s}',AASC_OK='The AASC candle in {s} closed and is confirmed';
+let AFORM={},ALS=0,ALI,AR='',ALseen=new Set();try{ALseen=new Set(JSON.parse(localStorage.getItem('cl_alseen')||'[]'))}catch(e){}
+function osNotify(t){try{if(!('Notification' in window)||Notification.permission!=='granted')return;new Notification('AASC',{body:t})}catch(e){}}
+addEventListener('click',()=>{try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}},{once:true});
+function aascOpen(s){cur='15';syncTfBtn();loadSym(s)}
+async function pollAasc(){try{const r=await jf('/api/strategy/alerts?since='+(ALS?ALS-30:Date.now()/1e3-900));ALS=r.now;ALI=r;
+ const old=JSON.stringify(AFORM);AFORM={};(r.forming||[]).forEach(z=>{AFORM[z.symbol]=z.direction});
+ let fresh=0,mine=0;(r.alerts||[]).forEach(a=>{if(ALseen.has(a.key))return;ALseen.add(a.key);fresh++;
+  const bu=a.direction==='bullish',txt=(a.kind==='forming'?AASC_TXT:AASC_OK).replace('{s}',a.symbol)+' '+(bu?'▲':'▼')+(a.variant==='twin'?' (twin)':'');
+  toast('🕯 '+txt,a.kind==='forming'?'p':'g');const d=$('toasts').lastChild;if(d){d.style.cursor='pointer';d.title='Open the 15m chart';d.onclick=()=>aascOpen(a.symbol)}
+  beep(a.kind==='forming'?740:988);osNotify(txt);if(a.symbol===sym)mine++});
+ if(fresh){try{localStorage.setItem('cl_alseen',JSON.stringify([...ALseen].slice(-300)))}catch(e){}}
+ if(mine&&cur==='15')loadSG();
+ if(JSON.stringify(AFORM)!==old)renderWL();renderAasc()}catch(e){ALI=null;renderAasc()}}
+function renderAasc(){const e=$('aasc');if(!e)return;const r=ALI;if(r===undefined){e.innerHTML='<span class=mu>AASC watcher: starting...</span>';return}
+ if(!r){e.innerHTML='<span class=mu>AASC watcher: server not reachable (restart main.py).</span>';return}
+ const b=r.bot||{},ago=b.last_cycle_ts?Math.max(0,Math.round(Date.now()/1e3-b.last_cycle_ts)):null,fm=r.forming||[];
+ e.innerHTML='<div class=mu>AASC watcher · 15m · '+(r.watching||[]).length+' assets · '+(b.enabled===false?'<b style="color:var(--dn)">bot is OFF</b>':ago==null?'waiting for the first scan':'last scan '+ago+' s ago')+(b.last_error?'<br><span style="color:var(--dn)">'+esc(b.last_error)+'</span>':'')+'</div>'+
+ (fm.length?'<div>🕯 Forming now: '+fm.map(z=>'<a href="#" data-af="'+esc(z.symbol)+'" style="color:#a855f7">'+esc(fmtSym(z.symbol))+' '+(z.direction==='bullish'?'▲':'▼')+'</a>').join(' · ')+'</div>':'<div class=mu>No AASC candle is forming right now.</div>')+
+ '<div style="margin:3px 0"><button id="aascChk" title="Evaluate the current 15m candle of this chart and show which AASC rules pass or fail">Check this candle</button></div><div id="aascR">'+AR+'</div>'}
+async function aascCheck(){if(!/^[A-Z0-9]{4,20}$/.test(sym)||sym==='DEMO'||sym==='CUSTOM'){AR='<span class=mu>Open a Binance symbol first.</span>';renderAasc();return}
+ AR='<span class=mu>checking...</span>';renderAasc();
+ try{const r=await jf('/api/strategy/diagnose?setup_id=aasc_setup1&symbol='+encodeURIComponent(sym)+'&tf=15&bars=10'),rows=r.rows||[],w=rows[rows.length-1];
+  if(!w){AR='<span class=mu>no data</span>'}else{
+   const q=(k,d)=>{const z=k[d];return '<div>'+(d==='bullish'?'▲ bullish: ':'▼ bearish: ')+(z.ok?'<b style="color:var(--up)">qualifies</b>':'rejected <span class=mu>- '+esc((z.failed||[]).join('; '))+'</span>')+'</div>'};
+   const one=k=>'<div style="border-top:1px solid var(--gr);margin-top:4px;padding-top:3px"><b>'+esc(fmtDT(k.t))+'</b> '+(k.forming?'(forming)':'(closed)')+'<br><span class=mu>O '+f(k.o)+' H '+f(k.h)+' L '+f(k.l)+' C '+f(k.c)+' · body '+f(k.B)+' upper wick '+f(k.U)+' lower wick '+f(k.D)+' · SMA7 '+esc(k.slope)+'</span>'+q(k,'bullish')+q(k,'bearish')+'<div>Result: <b>'+esc(k.status)+(k.direction?' '+esc(k.direction)+' '+esc(k.variant||''):'')+'</b></div></div>';
+   AR=one(w)+(rows.length>1?one(rows[rows.length-2]):'')}}catch(e){AR='<span style="color:var(--dn)">'+esc(e.message)+'</span>'}
+ renderAasc()}
+$('aasc').onclick=e=>{const a=e.target.closest('[data-af]');if(a){e.preventDefault();aascOpen(a.dataset.af);return}if(e.target.id==='aascChk')aascCheck()};
 const closeOf=(t,tf)=>{if(tf==='M'){const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)}return t+TF.find(q=>q[0]===tf)[1]*6e4};
 const fmtCd=ms=>{const s=Math.floor(ms/1e3),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),p=n=>String(n).padStart(2,'0');return(d?d+'d ':'')+(d||h?p(h)+':':'')+p(m)+':'+p(s%60)};
 /* ================= Risk & leverage calculator (port of the Pine indicator "Position Leverage & Risk Calculator") =================
@@ -625,7 +656,7 @@ function draw(){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1
    x.fillText(pend?'PENDING '+(p.order_type==='limit'?'LIMIT ':'STOP ')+(Lg?'BUY':'SELL'):(Lg?'LONG ':'SHORT ')+(pl==null?'':(pl>=0?'+':'')+pl.toFixed(2)+'%  '+(pl/rk).toFixed(2)+'R'),xa+6,yE-4);x.font='10px monospace';x.fillText(unl?'🔓 editing - drag the lines, double-click (or Esc) to lock':'🔒 locked - double-click to edit',xa+6,yE+(sg>0?13:-15));x.font='11px monospace'});
   if(p.liq_price>0){const yL=Y(p.liq_price);clip(()=>{x.strokeStyle='#f59e0b';x.lineWidth=1;x.setLineDash([2,4]);x.beginPath();x.moveTo(xa,yL);x.lineTo(cw,yL);x.stroke();x.setLineDash([])});tag(yL,'LIQ '+f(p.liq_price)+(p.leverage?' '+p.leverage+'x':''),'#f59e0b')}
   if(p.targets&&p.targets.length)clip(()=>{p.targets.forEach((g,i)=>{const yi=Y(g.price),hit=g.hit_t!=null,xh=hit?Math.max(xa,X3(g.hit_t)):cw;x.strokeStyle=hit?'#6b7280':up;x.lineWidth=1;x.setLineDash(hit?[]:[5,4]);x.beginPath();x.moveTo(xa,yi);x.lineTo(xh,yi);x.stroke();if(hit){x.fillStyle='#6b7280';x.beginPath();x.arc(xh,yi,3.5,0,7);x.fill()}});x.setLineDash([])});
-  G.pz.push({id:p.id,x1:xa,y1:Math.min(yE,yT,yS)-5,y2:Math.max(yE,yT,yS)+5});
+  {const lkTxt=unl?'🔓 editing - drag the lines, double-click (or Esc) to lock':'🔒 locked - double-click to edit',lkY=yE+(sg>0?13:-15);G.pz.push({id:p.id,x1:xa,y1:Math.min(yE,yT,yS)-5,y2:Math.max(yE,yT,yS)+5,lx1:xa+2,lx2:xa+10+lkTxt.length*6.3,ly1:lkY-11,ly2:lkY+4})}
   const tp=(k,y,col,lab)=>{tag(y,lab,col);if(unl)G.pl.push({id:p.id,k,y})};
   if(p.targets&&p.targets.length)p.targets.forEach((g,i)=>{const yi=Y(g.price),lab='TP'+(i+1)+' '+f(g.price)+' · '+Rof(p,g.price).toFixed(1)+'R · '+g.pct+'%'+(g.hit_t!=null?' ✓':'');if(g.hit_t!=null)tag(yi,lab,'#6b7280');else tp('t'+i,yi,up,lab)});
   else tp('target',yT,up,'TP '+f(p.target)+' ('+((p.target/p.entry-1)*100*sg).toFixed(2)+'%)');tp('stop',yS,dn,'SL '+f(p.stop)+' ('+((p.stop/p.entry-1)*100*sg).toFixed(2)+'%)');
@@ -680,7 +711,7 @@ function draw(){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1
  const b=a[bi];x.textAlign='left';x.fillStyle=C('--tx');x.fillText(`${NAME[cur]}  O ${f(b.o)}  H ${f(b.h)}  L ${f(b.l)}  C ${f(b.c)}  V ${b.v.toFixed(0)}`,6,20);let lx=6;OV.forEach(o=>o.lines.forEach(se=>{if(!se.n)return;const q=se.v[bi];if(q==null)return;const t=se.n+' '+f(q);x.fillStyle=se.c;x.fillText(t,lx,34);lx+=x.measureText(t).width+12}))}
 /* ---- interaction ---- */
 let drag=null;
-const hitSep=()=>mouse&&G.sep?G.sep.find(q=>Math.abs(mouse.y-q.y)<=4):null,hitPos=()=>mouse&&G.pl&&mouse.x<G.cw?G.pl.find(l=>Math.abs(mouse.y-l.y)<=5):null,
+const hitSep=()=>mouse&&G.sep?G.sep.find(q=>Math.abs(mouse.y-q.y)<=4):null,hitPos=()=>mouse&&G.pl&&mouse.x<G.cw?(G.pl.filter(l=>Math.abs(mouse.y-l.y)<=5).sort((a,b)=>Math.abs(mouse.y-a.y)-Math.abs(mouse.y-b.y))[0]||null):null,
  hitDr=()=>{if(!mouse||!G.dr||mouse.x>G.cw)return null;let b=null,bd=99;for(const o of G.dr){const an=o.x!=null,d=an?Math.hypot(mouse.x-o.x,mouse.y-o.y):Math.abs(mouse.y-o.y);if(d<=(an?9:5)&&d<bd){b=o;bd=d}}return b},
  onAxis=()=>mouse&&G.cw&&mouse.x>G.cw&&mouse.y<G.mh;
 function setCursor(){let c='default';if(tool)c=CUR[tool]||'crosshair';else if(onAxis())c='ns-resize';else if(hitSep())c='row-resize';else if(hitPos())c='ns-resize';else if(hitDx())c='move';else{const d=hitDr();if(d)c=d.x!=null?'move':'ns-resize'}cv.style.cursor=c}
@@ -718,7 +749,7 @@ cv.addEventListener('pointerup',async()=>{const d=drag;drag=null;
  else if(d&&d.mv<4&&PICK&&mouse&&mouse.x<G.cw){pickCandle()}
  else if(d&&d.mv<4&&!tool&&!d.sp&&!d.dr&&!d.ax&&mouse&&mouse.x<G.cw&&clickPlain()){}
  else if(d&&d.mv<4&&tool&&!d.pan&&mouse&&mouse.x<G.cw){if(mouse.y<G.mh){const p=priceAtY(mouse.y);toolClick(p)}else{const pn=paneAt();if(pn)paneClick(pn)}}});
-cv.addEventListener('dblclick',()=>{if(onAxis()){view.man=null;sched();return}const h=hitDx();if(!h&&mouse&&G.pz){const z=G.pz.find(q=>mouse.x>=q.x1&&mouse.x<=G.cw&&mouse.y>=q.y1&&mouse.y<=q.y2);if(z){if(PUNL.has(z.id))PUNL.delete(z.id);else PUNL.add(z.id);flash(PUNL.has(z.id)?'Position unlocked - you can move entry / stop / target':'Position locked');sched();return}}if(h&&h.part==='T'){const o=dxFind(h.id);if(o){const tx=prompt('Text:',o.text);if(tx&&tx.trim()){o.text=tx.trim().slice(0,200);save();if(dxIsAn(o.id))anSave();sched()}}}});
+cv.addEventListener('dblclick',()=>{if(onAxis()){view.man=null;sched();return}const h=hitDx();if(!h&&mouse&&G.pz){const inZ=q=>mouse.x>=q.x1&&mouse.x<=G.cw&&mouse.y>=q.y1&&mouse.y<=q.y2,inL=q=>mouse.x>=q.lx1&&mouse.x<=q.lx2&&mouse.y>=q.ly1&&mouse.y<=q.ly2,sm=a=>a.slice().sort((u,v)=>(u.y2-u.y1)-(v.y2-v.y1))[0],z=sm(G.pz.filter(inL))||sm(G.pz.filter(inZ));if(z){if(PUNL.has(z.id))PUNL.delete(z.id);else PUNL.add(z.id);flash(PUNL.has(z.id)?'Position unlocked - you can move entry / stop / target':'Position locked');sched();return}}if(h&&h.part==='T'){const o=dxFind(h.id);if(o){const tx=prompt('Text:',o.text);if(tx&&tx.trim()){o.text=tx.trim().slice(0,200);save();if(dxIsAn(o.id))anSave();sched()}}}});
 cv.addEventListener('pointerleave',()=>{mouse=null;sched()});
 cv.addEventListener('wheel',e=>{e.preventDefault();view.n=Math.max(10,Math.min(MAX,Math.round(view.n*(e.deltaY>0?1.12:.89))));S.vw.n=view.n;$('vbars').value=view.n;save();sched()},{passive:false});
 function setTool(t){tool=tool===t?null:t;zp=null;pz=[];if(tool==='rl')rl=null;['rl','long','short'].forEach((k,i)=>$(['tRL','tLG','tSH'][i]).classList.toggle('on',tool===k));if(tool==='rl'||tool==='long'||tool==='short')setSt(tool==='rl'?'Ruler: click the start, then the end':'Position: click Entry, then Stop, then Target');$('tZN').classList.toggle('on',tool==='zn');if(tool==='zn')setSt('Range: click the first price, then the second');$('tSR').classList.toggle('on',tool==='sr');$('tAL').classList.toggle('on',tool==='al');cv.style.cursor=tool?'crosshair':'default'}
@@ -844,14 +875,16 @@ function dxApply(o0,part,q,q0){const dt=q.t-q0.t,dp=q.p-q0.p;
  if(part==='a')return{t1:q.t,p1:q.p};if(part==='b')return{t2:q.t,p2:q.p};
  return{t1:o0.t1+dt,p1:o0.p1+dp,t2:o0.t2+dt,p2:o0.p2+dp}}
 function ptFree(){const ms=TF.find(q=>q[0]===cur)[1]*6e4,a=data[cur],L1=a.length-1,fi=G.st+mouse.x/G.bw-.5;return{t:Math.round(a[L1].t+(fi-L1)*ms),p:mp()}}
-const DXK={ar:'arrow',ax:'arrow',nar:'arrow',nln:'line',nbx:'box',ntx:'text'};
+const DXK={ar:'arrow',ax:'arrow',ln:'line',bx:'box',tx:'text',nar:'arrow',nln:'line',nbx:'box',ntx:'text'};
+/* while the analysis mode is on, the normal drawing tools (not the pen) draw INTO the analysis of the chart symbol */
+const anTool=()=>!!(tool&&DXK[tool]&&(tool[0]==='n'||(ANS.on&&anOk(sym))));
 let SHIFT=false,SIGMODE=false,SPACE=false,SPACEUSED=false,SPACEDN=false;addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'')){SPACE=true;if(!e.repeat)SPACEUSED=false}});addEventListener('keyup',e=>{if(e.code==='Space')SPACE=false});addEventListener('keydown',e=>{if(e.key==='Shift')SHIFT=true});addEventListener('keyup',e=>{if(e.key==='Shift')SHIFT=false});addEventListener('blur',()=>{SHIFT=false;SPACE=false});
 function dxFind(id){return S.dx.find(z=>z.id===id)||(AN&&AN.items.find(z=>z.id===id))||null}
 const dxIsAn=id=>!!(AN&&AN.items.some(z=>z.id===id));
 function moveDx(d){const o=dxFind(d.dx.id);if(!o)return;const q=d.dx.o0.k==='pen'?ptFree():ptAt();q.p=mp();Object.assign(o,dxApply(d.dx.o0,d.dx.part,q,d.dx.q0));
  (d.dx.nb||[]).forEach(([id,w])=>{const z=dxFind(id);if(z){z['t'+w]=q.t;z['p'+w]=q.p}});DXPK='';sched()}
-function dxSaved(end){save();if(AN&&tool&&tool[0]==='n')anSave();DXPK='';if(end)setTool(null);sched()}
-function dxClick(){const an=tool&&tool[0]==='n',st=an?(AN&&AN.symbol===sym?AN.items:null):S.dx;if(!st){flash('Start an analysis first: Analyse chart');return}
+function dxSaved(end){save();if(AN&&anTool())anSave();DXPK='';if(end)setTool(null);sched()}
+function dxClick(){const an=anTool(),st=an?(AN&&AN.symbol===sym?AN.items:null):S.dx;if(!st){anEnsure().then(a=>{if(a)dxClick()});return}
  const k=DXK[tool],q=ptAt();q.p=mp();
  if(k==='text'){const tx=prompt('Text:','');if(tx&&tx.trim()){const o={id:uid(),s:sym,k:'text',t:q.t,p:q.p,text:tx.trim().slice(0,200),col:S.dxCfg.col,w:S.dxCfg.w};st.push(o);DXSEL=o.id;dxSaved(false)}return}
  if(!DXN){DXN={t1:q.t,p1:q.p,g:uid()};updHint();sched();return}
@@ -862,6 +895,26 @@ function dxClick(){const an=tool&&tool[0]==='n',st=an?(AN&&AN.symbol===sym?AN.it
  DXN=null;dxSaved(true)}
 /* ---- chart analyses: AN = the open analysis of this symbol, ANL = ended ones still visible (< 48 h). Server: analysis_api.py ---- */
 let AN=null,ANL=[];
+/* strategy tag of an analysis: one colour per strategy; ANS = the analysis MODE, it survives moving between watchlist assets (every asset gets its own analysis, all with the same strategy tag and group) */
+const STCOL={aasc:'#3b82f6',g_tcp:'#f59e0b',g_aligator:'#22c55e',g_arzineh:'#a855f7',g_me:'#ef4444',g_saman:'#06b6d4',g_mra:'#ec4899'};
+const stCol=id=>STCOL[id]||'#38bdf8';
+const stName=id=>{const z=FWDL.find(q=>q[0]===id);return z?z[1]:(id||'')};
+function hexA(h,a){const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')'}
+let ANS={on:false,strategy:'',grp:''};try{ANS=Object.assign(ANS,JSON.parse(localStorage.getItem('cl_ans')||'{}'))}catch(e){}
+const ansSave=()=>{try{localStorage.setItem('cl_ans',JSON.stringify(ANS))}catch(e){}};
+function anTag(o){if(!(ANS.on&&anOk(sym)))return;o.st=(AN&&AN.symbol===sym?AN.strategy:ANS.strategy)||'';
+ if(AN&&AN.symbol===sym){o.an=AN.id;return}
+ o.an=0;anEnsure().then(a=>{if(a){o.an=a.id;o.st=a.strategy||o.st;save();renderL()}})}
+const anChip=o=>o.an!=null?` <span style="color:${stCol(o.st)}" title="Created inside an analysis">● ${esc(stName(o.st)||'analysis')}</span>`:'';
+const anTouch=(o,s,what,verb)=>'in '+s+(o.st?' in '+stName(o.st)+' strategy':'')+' '+what+' is '+(verb||'touched');
+/* levels and ranges that belong to an analysis are mirrored to the server (analysis.marks) so the Analyses page can find overlaps */
+let ANMK={},ANMT=0;
+function anMarksSync(){clearTimeout(ANMT);ANMT=setTimeout(async()=>{const by={},push=(id,m)=>{(by[id]=by[id]||[]).push(m)};
+ S.lv.forEach(l=>{if(l.an)push(l.an,{k:'lv',id:l.id,s:l.s,p:+lvP(l).toPrecision(9),rearm:+lr(l).toFixed(4),tol:+lt(l).toFixed(4),tr:l.tr?1:0})});
+ S.zn.forEach(z=>{if(z.an){const b=z.tr?znB(z):[z.lo,z.hi];push(z.an,{k:'zn',id:z.id,s:z.s,lo:+b[0].toPrecision(9),hi:+b[1].toPrecision(9),tr:z.tr?1:0})}});
+ Object.keys(ANMK).forEach(id=>{if(!by[id])by[id]=[]});
+ for(const id of Object.keys(by)){const js=JSON.stringify(by[id]);if(ANMK[id]===js)continue;
+  try{await jf('/api/analysis/'+id,'PATCH',{marks:by[id]});ANMK[id]=js}catch(e){if(/not found/i.test(e.message))ANMK[id]=js}}},800)}
 function anOk(s){return /^[A-Z0-9]{4,20}$/.test(s)&&s!=='DEMO'&&s!=='CUSTOM'}
 function anAlpha(a){if(a.pin||a.status!=='ended')return 1;const h=(Date.now()-(a.ended_ts||0))/36e5;return h<24?1:h<48?.3:0}
 function fmtDT(t){return new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}
@@ -875,28 +928,38 @@ async function loadAn(){AN=null;ANL=[];const s=sym;if(!anOk(s)){renderAnUI();ret
 async function pollDue(){const b=$('anDue');if(!b)return;try{const L=await jf('/api/analysis/due');b.style.display=L.length?'block':'none';
   b.innerHTML=L.length?'⏰ <b>Review your analysis</b> - was it right? '+L.slice(0,4).map(a=>`<a href="/analyses?id=${a.id}" target="_blank">#${a.id} ${esc(fmtSym(a.symbol))} (${Math.round(a.age_h)} h ago)</a>`).join(' · ')+(L.length>4?' · +'+(L.length-4)+' more':''):''}catch(e){b.style.display='none'}}
 setTimeout(pollDue,2000);setInterval(pollDue,60000);
+async function anEnsure(){if(AN&&AN.symbol===sym)return AN;if(!anOk(sym))return null;
+ try{const a=await jf('/api/analysis','POST',{symbol:sym,tf:cur,strategy:ANS.strategy||'',grp:ANS.grp||''});if(a.symbol!==sym)return null;AN=a;
+  if(!AN.strategy&&ANS.strategy){AN.strategy=ANS.strategy;jf('/api/analysis/'+AN.id,'PATCH',{strategy:ANS.strategy}).catch(()=>{})}
+  renderAnUI();sched();return AN}catch(e){toast('Analysis server offline - restart main.py ('+e.message+')','y');return null}}
 async function anStart(){if(!anOk(sym)){toast('Analysis works on Binance symbols only (not DEMO / index / custom)','y');return}
- if(AN&&AN.symbol===sym){toast('An analysis is already open on this chart','y');return}
- try{AN=await jf('/api/analysis','POST',{symbol:sym,tf:cur})}catch(e){toast('Analysis server offline - restart main.py ('+e.message+')','y');return}
- renderAnUI();sched()}
+ if(!ANS.on){ANS.on=true;ANS.grp=ANS.grp||('g'+Date.now().toString(36));ansSave()}
+ if(AN&&AN.symbol===sym){toast('An analysis is already open on this chart','y');renderAnUI();return}
+ await anEnsure()}
 let anT=0;function anSave(){clearTimeout(anT);anT=setTimeout(anFlush,500)}
 async function anFlush(){if(!AN)return;try{await jf('/api/analysis/'+AN.id,'PATCH',{title:AN.title,text:AN.text,items:AN.items})}catch(e){toast('Analysis not saved: '+e.message,'y')}}
-async function anEnd(){if(!AN)return;if(!confirm('End this analysis?\nIt stays strong on the chart for 24 h, faint for another 24 h, then disappears from the chart (it stays in the Analyses list).'))return;clearTimeout(anT);
+async function anEnd(){if(!AN)return;if(!AN.strategy){toast('Choose a strategy tag first (the list at the left of the analysis bar)','y');return}if(!confirm('End this analysis?\nIt stays strong on the chart for 24 h, faint for another 24 h, then disappears from the chart (it stays in the Analyses list).'))return;clearTimeout(anT);
  try{const r=await jf('/api/analysis/'+AN.id,'PATCH',{title:AN.title,text:AN.text,items:AN.items,status:'ended'});ANL.push(r);AN=null;DXSEL=null;if(tool)setTool(null);renderAnUI();sched();toast('Analysis ended','g')}catch(e){toast('Could not end the analysis: '+e.message,'y')}}
-async function anDiscard(){if(!AN)return;if(!confirm('Discard this analysis completely (text and drawings)?'))return;clearTimeout(anT);
- try{await jf('/api/analysis/'+AN.id,'DELETE');AN=null;DXSEL=null;if(tool)setTool(null);renderAnUI();sched()}catch(e){toast('Could not delete: '+e.message,'y')}}
-function drawAnCard(x,X2,cw,mh,a,al){const x0=X2(a.created_ts),x1=Math.max(X2(a.ended_ts||Date.now()),x0+2);x.save();x.globalAlpha=al;x.fillStyle='rgba(56,189,248,.07)';x.fillRect(x0,0,x1-x0,mh);
- x.strokeStyle='rgba(56,189,248,.85)';x.lineWidth=1;x.setLineDash([5,4]);x.beginPath();x.moveTo(x0,0);x.lineTo(x0,mh);x.stroke();x.setLineDash([]);x.fillStyle='#38bdf8';x.font='10px monospace';x.textAlign='left';
- x.fillText('Analysis #'+a.id+' '+fmtDT(a.created_ts)+(a.title?' - '+a.title:''),x0+4,12);x.restore()}
-function renderAnUI(){const bar=$('anbar'),p=$('anp');if(!bar||!p)return;const on=!!(AN&&AN.symbol===sym);bar.style.display=on?'flex':'none';$('tAN').classList.toggle('on',on);
- const kb=on?String(AN.id):'';if(bar.dataset.k!==kb){bar.dataset.k=kb;bar.innerHTML=on?`<b style="color:#38bdf8">● ANALYSIS #${AN.id}</b><span class=mu>${esc(fmtSym(AN.symbol))} · ${esc(NAME[AN.tf]||AN.tf)} · started ${esc(fmtDT(AN.created_ts))}</span><span class=sep></span><button id="anHand" title="Back to free movement: pan, zoom, drag the price axis (same as Esc)">✋ Move chart</button><button data-nt="ntx" title="Click on the chart, type a label (stays active for the next label)">Text</button><button data-nt="nln" title="Line: click start, click end">Line</button><button data-nt="nbx" title="Box: click two opposite corners">Box</button><button data-nt="nar" title="Arrow: click start, click end. Hold Shift while clicking to chain the next arrow from the end point (waves)">Arrow ⛓ Shift</button><button id="anDl">Delete selected</button><span class=sep></span><button id="anEnd" style="background:#16a34a;color:#fff;border-color:#16a34a">End analysis</button><button id="anDis">Discard</button>`:'';
-  bar.querySelectorAll('[data-nt]').forEach(b=>b.classList.toggle('on',b.dataset.nt===tool))}
- const k2=[on?AN.id:0,ANL.map(a=>a.id).join(',')].join('|');if(p.dataset.k===k2)return;if(document.activeElement&&p.contains(document.activeElement))return;p.dataset.k=k2;
- const list=ANL.filter(a=>a.symbol===sym&&anAlpha(a)>0).map(a=>{const h=(Date.now()-a.ended_ts)/36e5;return `<div class=sgr>#${a.id} · ${esc(fmtDT(a.created_ts))}${a.title?' · '+esc(a.title):''}<br><span class=mu>${h<24?'strong, '+Math.max(1,Math.round(24-h))+' h left':'faint, '+Math.max(1,Math.round(48-h))+' h left'}</span></div>`}).join('');
- p.innerHTML=(on?`<input id="anTi" placeholder="Title (optional)" value="${esc(AN.title||'')}"><textarea id="anTx" rows="7" placeholder="Write your analysis here...">${esc(AN.text||'')}</textarea><div class=mu>Drawings use the bar above the chart. Everything is saved automatically with the time it was started (${esc(fmtDT(AN.created_ts))}).</div>`:'<div class=mu>No open analysis on this chart. Press <b>Analyse chart</b> in the toolbar.</div>')+(list?'<div style="margin-top:6px"><b>Ended (still on the chart)</b></div>'+list:'')}
-$('anbar').onclick=e=>{if(e.target.id==='anHand'){setTool(null);return}const b=e.target.closest('[data-nt]');if(b){setTool(b.dataset.nt);return}if(e.target.id==='anEnd')anEnd();else if(e.target.id==='anDis')anDiscard();
- else if(e.target.id==='anDl'&&AN&&DXSEL&&AN.items.some(z=>z.id===DXSEL)){AN.items=AN.items.filter(z=>z.id!==DXSEL);DXSEL=null;anSave();sched()}};
-$('anp').oninput=e=>{if(!AN)return;if(e.target.id==='anTi')AN.title=e.target.value.slice(0,200);else if(e.target.id==='anTx')AN.text=e.target.value;else return;anSave()};
+async function anDiscard(){if(!AN)return;if(!confirm('Discard this analysis completely (text, drawings, levels and ranges)?'))return;clearTimeout(anT);
+ try{{const id0=AN.id;await jf('/api/analysis/'+id0,'DELETE');S.lv=S.lv.filter(l=>l.an!==id0);S.zn=S.zn.filter(z=>z.an!==id0);S.al=S.al.filter(a=>a.an!==id0);save();renderL()}AN=null;DXSEL=null;if(tool)setTool(null);renderAnUI();sched()}catch(e){toast('Could not delete: '+e.message,'y')}}
+function drawAnCard(x,X2,cw,mh,a,al){const col=stCol(a.strategy),x0=X2(a.created_ts),x1=Math.max(X2(a.ended_ts||Date.now()),x0+2);x.save();x.globalAlpha=al;x.fillStyle=hexA(col,.07);x.fillRect(x0,0,x1-x0,mh);
+ x.strokeStyle=hexA(col,.85);x.lineWidth=1;x.setLineDash([5,4]);x.beginPath();x.moveTo(x0,0);x.lineTo(x0,mh);x.stroke();x.setLineDash([]);x.fillStyle=col;x.font='10px monospace';x.textAlign='left';
+ x.fillText('Analysis #'+a.id+(a.strategy?' ['+stName(a.strategy)+']':'')+' '+fmtDT(a.created_ts)+(a.title?' - '+a.title:''),x0+4,12);x.restore()}
+function renderAnUI(){const bar=$('anbar'),p=$('anp');if(!bar||!p)return;const here=!!(AN&&AN.symbol===sym),on=anOk(sym)&&(here||ANS.on);bar.style.display=on?'flex':'none';$('tAN').classList.toggle('on',on);
+ const kb=on?'1':'';
+ if(bar.dataset.k!==kb){bar.dataset.k=kb;bar.innerHTML=on?`<b style="color:#38bdf8">● ANALYSIS</b><select id="anSt" title="Strategy of the analysis. It stays selected while you move between assets and timeframes; use the normal Drawing tools, Support / Resistance, Range and Alert while the analysis is on.">${[['','Strategy...']].concat(FWDL).map(z=>`<option value="${esc(z[0])}">${z[0]?'● ':''}${esc(z[1])}</option>`).join('')}</select><span class=mu id="anInfo"></span>`:''}
+ const tg=on?((here?AN.strategy:ANS.strategy)||''):'';
+ if(on){const s=$('anSt');if(s){s.value=tg;s.style.cssText='font-weight:700;border:1px solid '+(tg?stCol(tg):'var(--gr)')+';border-left:8px solid '+(tg?stCol(tg):'var(--gr)')+';color:'+(tg?stCol(tg):'inherit')}
+  const inf=$('anInfo');if(inf)inf.textContent=here?('#'+AN.id+' · '+fmtSym(AN.symbol)+' · started '+fmtDT(AN.created_ts)):(fmtSym(sym)+' · nothing here yet - draw, add a level / range or write to start')}
+ const nm=here?S.lv.concat(S.zn,S.al).filter(o=>o.an===AN.id).length:0;
+ const k2=[here?AN.id:0,sym,on?1:0,tg,nm,ANL.map(a=>a.id).join(',')].join('|');if(p.dataset.k===k2)return;if(document.activeElement&&p.contains(document.activeElement))return;p.dataset.k=k2;
+ const list=ANL.filter(a=>a.symbol===sym&&anAlpha(a)>0).map(a=>{const h=(Date.now()-a.ended_ts)/36e5;return `<div class=sgr>${a.strategy?`<span style="color:${stCol(a.strategy)}">● ${esc(stName(a.strategy))}</span> `:''}#${a.id} · ${esc(fmtDT(a.created_ts))}${a.title?' · '+esc(a.title):''}<br><span class=mu>${h<24?'strong, '+Math.max(1,Math.round(24-h))+' h left':'faint, '+Math.max(1,Math.round(48-h))+' h left'}</span></div>`}).join('');
+ p.innerHTML=(on?`<div style="margin-bottom:4px">${tg?`<span style="background:${hexA(stCol(tg),.25)};border:1px solid ${stCol(tg)};border-radius:4px;padding:1px 6px;font-weight:700">${esc(stName(tg))}</span>`:'<span class=mu>No strategy yet - choose one in the analysis bar.</span>'}</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px">${here?'<button id="anEnd" style="background:#16a34a;color:#fff;border-color:#16a34a">End analysis</button><button id="anDis">Discard</button>':''}<button id="anExit" title="Leave analysis mode (an analysis that is open on this asset stays open)">✕ Close mode</button></div><input id="anTi" placeholder="Title (optional)" value="${esc(here?AN.title||'':'')}"><textarea id="anTx" rows="7" placeholder="Write your analysis here...">${esc(here?AN.text||'':'')}</textarea><div class=mu>${here?'Saved automatically. Levels, ranges and alerts of this analysis: '+nm+'.':'Draw with the normal Drawing tools, add a level / range / alert, or write here: that starts the analysis of this asset.'} The analysis mode stays on while you change asset or timeframe (close it with the button above). Levels, ranges and alerts made while it is on raise an alarm that names the strategy.</div>`:'<div class=mu>No open analysis on this chart. Press <b>Analyse chart</b> in the toolbar.</div>')+(list?'<div style="margin-top:6px"><b>Ended (still on the chart)</b></div>'+list:'')}
+$('anbar').onchange=async e=>{if(e.target.id!=='anSt')return;const v=e.target.value;ANS.strategy=v;ansSave();
+ if(AN&&AN.symbol===sym){AN.strategy=v;S.lv.concat(S.zn,S.al).forEach(o=>{if(o.an===AN.id)o.st=v});save();try{await jf('/api/analysis/'+AN.id,'PATCH',{strategy:v})}catch(err){toast('Strategy not saved: '+err.message,'y')}}renderAnUI();renderL();sched()};
+$('anp').onclick=e=>{const id=e.target.id;if(id==='anEnd')anEnd();else if(id==='anDis')anDiscard();else if(id==='anExit'){ANS.on=false;ANS.grp='';ansSave();if(anTool())setTool(null);renderAnUI();sched()}};
+$('anp').oninput=async e=>{if(e.target.id!=='anTi'&&e.target.id!=='anTx')return;const v=e.target.value;if(!AN||AN.symbol!==sym){if(!await anEnsure())return}if(e.target.id==='anTi')AN.title=v.slice(0,200);else AN.text=v;anSave()};
+$('tLN').onclick=()=>setTool('ln');$('tBX').onclick=()=>setTool('bx');$('tTX').onclick=()=>setTool('tx');
 $('tAN').onclick=anStart;$('tSG').onclick=()=>sigMenu();
 function lookUI(){const P=$('lkP'),L=S.look;P.innerHTML=`<b>Chart look</b><div class=lkr><span>Background</span><input type=color id=lkBg value="${L.bg||'#000000'}"><button data-bg="#000000">Black</button><button data-bg="#0b0e14">Very dark</button><button data-bg="">Theme</button></div>
  <div class=lkr><span>Grid colour</span><input type=color id=lkGr value="${L.grid||'#4b5563'}"><button data-gr="#4b5563">Gray</button><button data-gr="#6b7280">Light</button><button data-gr="">Theme</button></div>
@@ -1024,6 +1087,7 @@ function updHint(){const h=$('hint');let t='',c='#2962ff';
  else if(tool==='ar'||tool==='ax'||tool==='nar')t=(tool==='nar'?'ANALYSIS ARROW':tool==='ax'?'EXTENDED ARROW':'ARROW')+(DXN?' · now click the END (arrow head)'+(tool==='ax'?'':' - hold Shift to chain the next arrow'):' · click the START point')+' - Esc cancels';
  else if(tool==='nln'||tool==='nbx')t='ANALYSIS '+(tool==='nln'?'LINE':'BOX')+(DXN?' · now click the '+(tool==='nln'?'END point':'opposite corner'):' · click the '+(tool==='nln'?'START point':'first corner'))+' - Esc cancels';
  else if(tool==='ntx')t='ANALYSIS TEXT · click where the label goes (stays active, Esc to stop)';
+ else if(tool==='ln'||tool==='bx')t=(tool==='ln'?'LINE':'BOX')+(DXN?' · now click the '+(tool==='ln'?'END point':'opposite corner'):' · click the '+(tool==='ln'?'START point':'first corner'))+' - Esc cancels';else if(tool==='tx')t='TEXT · click where the label goes (stays active, Esc to stop)';
  else if(tool==='pn')t='PEN · press and drag to draw freely - Esc to stop';
  else if(tool==='long'||tool==='short'){if(!pcfg)t=tool.toUpperCase()+' · '+(NAME[cur]||cur)+' · choose how to enter (market / limit / stop)';else{const ks=posSteps(),k=ks[pz.length],L=pcfg.side==='long',T=pcfg.type,cp=price(sym),cs=cp>0?f(cp):'…';c={entry:'#64748b',stop:'#dc2626',target:'#16a34a'}[k];
   const w={entry:`Click your ENTRY price — it must be ${(L&&T==='limit')||(!L&&T==='stop')?'BELOW':'ABOVE'} the current price (${cs})`,stop:`Click your STOP-LOSS — the price where you admit you were wrong (${L?'BELOW':'ABOVE'} entry)`,target:`Click your TARGET — where you take profit (${L?'ABOVE':'BELOW'} entry)`}[k];
@@ -1038,7 +1102,7 @@ function orderChooser(){if(BT&&BT.playing)btPause();const L=tool==='long',cp=pri
   o('stop',L?'Stop-buy — buy the breakout':'Stop-sell — sell the breakdown',L?'Order waits for the price to RISE to your level (entry above the current price).':'Order waits for the price to FALL to your level (entry below the current price).')+'<button id=ocX style="margin-top:6px">Cancel</button>';
  m.onclick=e=>{const b=e.target.closest('.oc');if(b){pcfg={side:sd,type:b.dataset.t};m.style.display='none';updHint();sched()}else if(e.target.id==='ocX'){m.style.display='none';setTool(null)}}}
 const _setTool=setTool;setTool=function(t){_setTool(t);tpt=[];zpp=null;$('tTS').classList.toggle('on',tool==='tsr');$('tTZ').classList.toggle('on',tool==='tzn');$('tSL').classList.toggle('on',tool==='sl');$('tSS').classList.toggle('on',tool==='ss');SPN=null;pcfg=null;if(tool==='long'||tool==='short')orderChooser();else $('pm').style.display='none';updHint();cv.style.cursor=tool?(CUR[tool]||'crosshair'):'default'};
-const _setTool2=setTool;setTool=function(t){_setTool2(t);DXN=null;DXP=null;[['tAR','ar'],['tAX','ax'],['tPN','pn']].forEach(([i,k])=>$(i).classList.toggle('on',tool===k));document.querySelectorAll('[data-nt]').forEach(b=>b.classList.toggle('on',b.dataset.nt===tool));{const act=document.querySelector('#dmenu button.on');$('tDR').textContent=(act?act.textContent:'Drawing tools')+' ▾';$('tDR').classList.toggle('on',!!act)}if(DXK[tool]||tool==='pn')DXSEL=null;if(tool!=='long'&&tool!=='short')SIGMODE=false;updHint();cv.style.cursor=tool?(CUR[tool]||'crosshair'):'default'};
+const _setTool2=setTool;setTool=function(t){_setTool2(t);DXN=null;DXP=null;[['tAR','ar'],['tAX','ax'],['tLN','ln'],['tBX','bx'],['tTX','tx'],['tPN','pn']].forEach(([i,k])=>$(i).classList.toggle('on',tool===k));document.querySelectorAll('[data-nt]').forEach(b=>b.classList.toggle('on',b.dataset.nt===tool));{const act=document.querySelector('#dmenu button.on');$('tDR').textContent=(act?act.textContent:'Drawing tools')+' ▾';$('tDR').classList.toggle('on',!!act)}if(DXK[tool]||tool==='pn')DXSEL=null;if(tool!=='long'&&tool!=='short')SIGMODE=false;updHint();cv.style.cursor=tool?(CUR[tool]||'crosshair'):'default'};
 function toolClick(p){
  if(DXK[tool]){dxClick();updHint();return}
  if(tool==='pn')return;
@@ -1201,8 +1265,8 @@ const CUR={sr:mkc("<line x1='1' y1='16' x2='31' y2='16' stroke='#ef4444' stroke-
  tsr:mkc("<line x1='3' y1='27' x2='29' y2='5' stroke='#ef4444' stroke-width='2' stroke-dasharray='5 3'/><circle cx='16' cy='16' r='3.5' fill='#ef4444'/>"),
  tzn:mkc("<line x1='3' y1='22' x2='29' y2='8' stroke='#2962ff' stroke-width='2'/><line x1='3' y1='30' x2='29' y2='16' stroke='#2962ff' stroke-width='2' stroke-dasharray='4 2'/><circle cx='16' cy='19' r='3' fill='#2962ff'/>")};
 const mp=()=>priceAtY(mouse.y),pval=(pn,y)=>pn.mn+(1-(y-pn.top-4)/(pn.ph-8))*(pn.mx-pn.mn),paneAt=()=>mouse&&G.panes?G.panes.find(q=>mouse.y>=q.top&&mouse.y<q.top+q.ph):null;
-function addTrend(a,b){const l={id:uid(),s:sym,p:0,t:'S',tr:{t1:a.t,p1:a.p,t2:b.t,p2:b.p},al:true,n:0};l.p=lvP(l);l.t=l.p>last?'R':'S';l.armed=Math.abs(l.p-last)/l.p*100>S.cfg.tol;S.lv.push(l);save();renderL()}
-function addTrendZone(a,b,c){const z={id:uid(),s:sym,lo:0,hi:0,in:false,tr:{t1:a.t,p1:a.p,t2:b.t,p2:b.p,off:0}};z.tr.off=c.p-lvP(z,c.t);const q=znB(z);z.lo=q[0];z.hi=q[1];S.zn.push(z);save();renderL();checkAll()}
+function addTrend(a,b){const l={id:uid(),s:sym,p:0,t:'S',tr:{t1:a.t,p1:a.p,t2:b.t,p2:b.p},al:true,n:0};l.p=lvP(l);l.t=l.p>last?'R':'S';l.armed=Math.abs(l.p-last)/l.p*100>S.cfg.tol;anTag(l);S.lv.push(l);save();renderL()}
+function addTrendZone(a,b,c){const z={id:uid(),s:sym,lo:0,hi:0,in:false,tr:{t1:a.t,p1:a.p,t2:b.t,p2:b.p,off:0}};z.tr.off=c.p-lvP(z,c.t);const q=znB(z);z.lo=q[0];z.hi=q[1];anTag(z);S.zn.push(z);save();renderL();checkAll()}
 function paneClick(pn){const v=pval(pn,mouse.y);
  if(tool==='sr'){S.pl.push({id:uid(),k:'line',ind:pn.id,a:v});save();setTool(null);renderL()}
  else if(tool==='zn'){if(!zpp||zpp.id!==pn.id)zpp={id:pn.id,v};else{S.pl.push({id:uid(),k:'range',ind:pn.id,a:Math.min(zpp.v,v),b:Math.max(zpp.v,v)});zpp=null;save();setTool(null);renderL()}}}
@@ -1230,15 +1294,16 @@ function bd(x,k){(BD[x]=BD[x]||{})[k]=((BD[x]||{})[k]||0)+1}
 function badges(x){if(!x)return'';const b=BD[x]||{};let h='';
  if(b.a)h+=`<i class="bd y" data-bd="a" title="Alert triggered (click to dismiss)">ALERT${b.a>1?' ×'+b.a:''}</i>`;
  if(b.r)h+=`<i class="bd g" data-bd="r" title="Support/Resistance touched (click to dismiss)">S/R${b.r>1?' ×'+b.r:''}</i>`;
+ if(AFORM[x])h+=`<i class="bd p blink" title="AASC candle is forming on 15m">AASC ${AFORM[x]==='bullish'?'▲':'▼'}</i>`;
  if(S.zn.some(z=>z.s===x&&z.in))h+='<i class="bd b blink" title="Price is inside a range">RANGE</i>';return h}
 function checkAll(){const T=S.cfg;let ch=0,wl=0;
  new Set([...S.lv,...S.al,...S.zn,...POS.filter(q=>q.status==='open'||q.status==='pending').map(q=>({s:q.symbol}))].map(o=>o.s)).forEach(x=>{const p=price(x);if(!(p>0))return;const pv=PV[x],nm=fmtSym(x);PV[x]=p;
   POS.forEach(q=>posTick(q,x,p));
-  S.al.forEach(a=>{if(a.s!==x||a.done)return;if((a.dir==='up'&&p>=a.p)||(a.dir==='down'&&p<=a.p)){a.done=true;ch=wl=1;bd(x,'a');toast(`🔔 ${nm}: price reached ${f(a.p)}`,'y');beep(660)}});
+  S.al.forEach(a=>{if(a.s!==x||a.done)return;if((a.dir==='up'&&p>=a.p)||(a.dir==='down'&&p<=a.p)){a.done=true;ch=wl=1;bd(x,'a');toast(a.an!=null?anTouch(a,x,'price alert of '+f(a.p),'reached'):`🔔 ${nm}: price reached ${f(a.p)}`,'y');beep(660)}});
   S.lv.forEach(l=>{if(l.s!==x||l.al===false)return;const LP=lvP(l);if(l.tr)l.p=LP;const tl=lt(l),rr=lr(l),d=Math.abs(p-LP)/LP*100;
-   if(l.armed!==false){if(d<=tl||(pv!=null&&(pv-LP)*(p-LP)<0)){const k=pv!=null?(LP>pv?'R':'S'):kindOf(l,p);l.armed=false;l.n=(l.n||0)+1;ch=wl=1;bd(x,'r');toast(`${k==='R'?'Resistance':'Support'} touched: ${nm} @ ${f(LP)}`,'g');beep(k==='R'?520:880)}}
+   if(l.armed!==false){if(d<=tl||(pv!=null&&(pv-LP)*(p-LP)<0)){const k=pv!=null?(LP>pv?'R':'S'):kindOf(l,p);l.armed=false;l.n=(l.n||0)+1;ch=wl=1;bd(x,'r');toast(l.an!=null?anTouch(l,x,(k==='R'?'resistance':'support')+' of '+f(LP)):`${k==='R'?'Resistance':'Support'} touched: ${nm} @ ${f(LP)}`,'g');beep(k==='R'?520:880)}}
    else if(d>=rr){l.armed=true;ch=1}const kk=kindOf(l,p);if(kk!==l.t){l.t=kk;ch=1}});
-  S.zn.forEach(z=>{if(z.s!==x)return;if(z.tr){const b=znB(z);z.lo=b[0];z.hi=b[1]}const i=p>=z.lo&&p<=z.hi;if(i!==!!z.in){z.in=i;ch=wl=1}})});
+  S.zn.forEach(z=>{if(z.s!==x)return;if(z.tr){const b=znB(z);z.lo=b[0];z.hi=b[1]}const i=p>=z.lo&&p<=z.hi;if(i!==!!z.in){z.in=i;ch=wl=1;if(i&&z.an!=null){toast(anTouch(z,x,'range of '+f(z.lo)+' - '+f(z.hi)),'g');beep(700)}}})});
  if(ch){save();renderL()}if(wl)renderWL()}
 /* ---- watchlists ---- */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1316,5 +1381,5 @@ function initWL(){
   else return;saveWL();nx[l.id]=0;tick()};
  $('wbody').onclick=e=>{const bd=e.target.closest('i[data-bd]');if(bd){const k=bd.closest('tr').dataset.s;if(BD[k])delete BD[k][bd.dataset.bd];return renderWL()}const x=e.target.closest('button[data-x]');if(x){const l=curList();l.items=l.items.filter(i=>i!==x.dataset.x);saveWL();return onBn()}const tr=e.target.closest('tr[data-s]');if(tr&&tr.dataset.s)loadSym(tr.dataset.s)};
  showWL();tick();setInterval(tick,3000);setInterval(loadSyms,8000)}
-addEventListener('resize',sched);renderL();loadSyms();loadSym(sym);initWL();syncSG();setInterval(()=>{if(S.vw.sig!==false)loadSG()},30000);initInd();renderSes();initPos();initGutters();initView();setInterval(sched,1000);setInterval(renderSes,30000);
+addEventListener('resize',sched);renderL();loadSyms();loadSym(sym);initWL();syncSG();setTimeout(syncSG,20000);setInterval(syncSG,300000);setTimeout(pollAasc,3000);setInterval(pollAasc,15000);renderAasc();setInterval(()=>{if(S.vw.sig!==false)loadSG()},30000);initInd();renderSes();initPos();initGutters();initView();setInterval(sched,1000);setInterval(renderSes,30000);
 </script></body></html>
