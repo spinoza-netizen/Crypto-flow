@@ -1,4 +1,4 @@
-# AI_CONTEXT.md — Project memory for future Claude sessions  (last updated 2026-12-07, revision 20; see the revision log below)
+# AI_CONTEXT.md — Project memory for future Claude sessions  (last updated 2026-12-08, revision 21; see the revision log below)
 
 > **SINGLE-FILE RULE:** this is the ONLY memory / documentation file. Do not create or edit any other context file (`AI_CONTEXT_*.md`, section drafts, `*.bak`, notes). New knowledge = a new numbered section added with `python add_section.py <draft>`; a correction = edit the old section here and mark replaced statements `[SUPERSEDED by §N]`. Draft heading format: `## N. Title (revision R, YYYY-MM-DD)`. Details: §9, rule 11.
 
@@ -15,6 +15,7 @@
 | 18 | 2026-12-03 | §28 | AASC forming-candle notifications (15m only), strategy tag + sticky mode for analyses, nested-position lock fix |
 | 19 | 2026-12-03 | §29 | Analyses use the normal drawing tools, S/R / range / alert alarms name the strategy, Analyses page by strategy + day + overlap detector, all UI text English, documentation merged |
 | 20 | 2026-12-07 | §30 | AASC candle tags a / b / c / d (double-click a triangle, pick missed candles), strategy_tags.py, counter + export of an AI review file |
+| 21 | 2026-12-08 | §31 | Alarm sound files (mp3), analysis-bar Done/Cancel, middle-button pan guard |
 
 ---
 
@@ -43,6 +44,7 @@ Run: `pip install -r requirements.txt` (flask, requests, websocket-client) then 
 | `templates/backtest_journal.html` | Manual backtest journal page at `/backtest-journal` (see §26). |
 | `requirements.txt` | flask, requests, websocket-client |
 | `strategy_tags.py`, `test_strategy_tags.py` | **(rev 20)** AASC candle tags a / b / c / d: blueprint `tg_bp` (register in `main.py`), table `tags` + `strategy_tags/<setup>_tags.jsonl`, counter, Markdown export for an AI review. See §30. |
+| `alarm_sounds/` | **(rev 21)** your *.mp3 alarm files (folder created by main.py, served by /alarm_sounds/<file>) |
 Data files (do not commit): `market_data.db`, `lcw_data.db`, `journal.db`, `journal.csv`, `ledger.csv`, `analysis.db`, `backtest.db`, `bt_cache.db`, `manual_backtest.csv`, `journal_shots/` (chart / transfer screenshots).
 
 ### 2.1 Files that were deleted as obsolete (owner confirmed "delete everything unused")
@@ -478,6 +480,31 @@ Owner needs: every trade is leveraged, so fees, leverage, margin and the liquida
 - **Chart (`templates/chart.html`):** toolbar icon `#tTG` (tag icon, red `!` badge when the export is due) opens the floating window **Tag log** (strategy select - only AASC has a detector; counts; progress to the threshold; **Mark a missed candle (d)** = click a candle, Esc cancels; **Export results**; threshold field). **Double-click a signal triangle** opens the floating tag form (radio a / b / c / d, reasons text box, Save / Remove / Cancel; a or b is pre-selected from the stored trade result). Tagged triangles show `[a]`..`[d]` before the label, tagged candles without a signal show the letter above their diamond. When `since_export >= threshold` a purple toast + sound + Notifications > Signals > Recent entry is raised once per threshold step (`localStorage cl_tgdue`). Globals: `TGL` (candle time -> tag), `TGS` (status), `TGPICK`, `TGCUR`; `G.sgm` = hit boxes of the triangles (rebuilt in `draw()`); both windows use `makeWin()`.
 - **Tested:** `test_strategy_tags.py` (10 tests: false positive / false negative / signal result attached / no market data / re-tag and remove / validation / threshold + export + counter reset / confusion numbers / empty export) - **run only against a sandbox copy of the engine and API surface** (names and signatures taken from the repo files); run `python test_strategy_tags.py` in the repo to confirm with the real modules. Browser-level test with a mocked server: double-click on a triangle, save, hub, pick mode d, threshold toast + badge, download. **Not tested:** real Binance data in `_diagnose`, the real `strategy_api` module, a real browser on the owner's machine, tags on timeframes other than 15m.
 - **Limits / ideas:** tags are per setup (`aasc_setup1`); other strategies have no detector yet. `Content-Disposition` is not exposed through CORS when the chart is opened from `file://` (the downloaded file then gets the name `aasc_setup1_tags.md`). The export does not contain the neighbouring candles; the SMA7 values are stored per tag so the rules can be recomputed.
+
+## 31. Alarm sound files (mp3), analysis-bar Done / Cancel, middle-button pan guard (revision 21, 2026-12-08)
+
+**Owner requests (3):** (1) choose / test an alarm sound from mp3 files kept in a folder, (2) the analysis bar at the top must have a Done and a Cancel button, (3) middle mouse button must pan while a drawing tool is active.
+
+**1. Alarm sounds.**
+- Put `*.mp3` files in the folder `alarm_sounds/` next to `main.py` (`main.py` creates it at start-up).
+- `main.py`: `GET /api/alarm_sounds` lists the mp3 files, `GET /alarm_sounds/<file>` serves them (only `.mp3`; the Flask `send_from_directory` blocks path traversal).
+- Chart, **Options > Alarms > Defaults**: list "Alarm sound" (first entry = built-in beep) + buttons **Test** (plays the highlighted file, nothing is changed), **Stop**, **Use** (makes it the alarm sound), reload (after new files were copied).
+  The choice is saved in `S.cfg.snd` (localStorage `chartlite`; empty = built-in beep).
+- `beep(fr)` (called by every alarm: S&R touch, price alert, range, AASC, positions, backtest, tag reminder) now plays the chosen mp3 (`sndPlay`); the old oscillator beep is `beepOsc(fr)`.
+  If the file is missing / not a valid mp3 / the server is down, the alarm falls back to `beepOsc`, so an alarm is never silent.
+- One sound is used for ALL alarm kinds (the built-in beep still has a different pitch per kind, an mp3 does not). The mp3 plays to its end (use short files); a new alarm restarts it. No volume control (edit the file's loudness).
+- Alarm logic (tolerance, re-arm, strategy names) was NOT touched.
+
+**2. Analysis bar (`#anbar`, top of the chart).** Right side: **Done** (= `anEnd()`, a strategy must be chosen first, asks for confirmation), **Cancel** (= `anDiscard()`, deletes the analysis completely, asks for confirmation), **Close mode** (= leave analysis mode, new `anExitMode()`; an open analysis stays open). Done / Cancel exist only while an analysis is open on this asset. The same buttons stay in the side panel (Notifications > Analysis).
+The bar content is rebuilt when the key `kb` changes; it is now `'' | '1' (mode on, nothing open here) | '2' (analysis open here)`.
+
+**3. Middle-button pan.** The pointer code already pans with the middle button (or Space) BEFORE the tool logic, so it works in every drawing tool (checked in headless Chromium: Line, Arrow, Box, Pen, S/R, Range, Ruler, also with a line half-drawn; no drawing is created by the pan). Added a guard in case the browser's own middle-button action (auto-scroll) swallows the drag: `mousedown` and `auxclick` with `button===1` are `preventDefault()`-ed on the chart canvas.
+If the pan still fails on the owner's PC, note: browser, which tool, whether Space + drag works - the cause is then outside this code.
+
+**Files changed:** `main.py` (alarm routes), `templates/chart.html` (sound UI + helpers, bar buttons, middle-button guard), new folder `alarm_sounds/` (owner's mp3 files, commit them or add to `.gitignore` as preferred).
+
+**Tested** with the real `chart.html` + a small Flask server running the same routes + Playwright (Chromium): list/Test/Stop/Use/persist after reload, broken mp3 -> fallback beep, missing file, server down, Done / Cancel / Close mode with confirmation dialogs.
+Not tested: playback in the owner's real browser/speakers, the real `/api/analysis` backend (a stub was used).
 
 ---
 

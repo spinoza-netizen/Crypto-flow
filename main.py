@@ -16,7 +16,7 @@ Install:  pip install -r requirements.txt
 """
 from pathlib import Path
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, abort, jsonify, request, send_from_directory
 
 import lcw_collector as store
 import market_feed as market
@@ -26,11 +26,14 @@ from lcw_signals import lcw_bp
 from strategy_api import st_bp, bot as strategy_bot
 import aasc_alerts
 from aasc_alerts import al_bp
+from strategy_tags import tg_bp
 
 HOST, PORT = "127.0.0.1", 5000
 HERE = Path(__file__).parent
 TEMPLATES = HERE / "templates"
-TIMEFRAMES = [2, 15, 60, 240, 1440, 10080]           # minutes, used by /api/market (dashboard.html)
+SOUNDS = HERE / "alarm_sounds"                       # *.mp3 alarm sounds (chart > Options > Alarms)
+# minutes, used by /api/market (dashboard.html)
+TIMEFRAMES = [2, 15, 60, 240, 1440, 10080]
 
 PAGES = {                                            # url -> file (looked up in templates/, then next to this script)
     "/": "chart.html",
@@ -46,15 +49,19 @@ app = Flask(__name__)
 app.register_blueprint(lcw_bp)
 app.register_blueprint(jr_bp)
 app.register_blueprint(st_bp)
-app.register_blueprint(al_bp)                        # AASC forming-candle notifications (aasc_alerts.py)
-app.register_blueprint(an_bp)                        # chart analyses (analysis_api.py, analysis.db)
+# AASC forming-candle notifications (aasc_alerts.py)
+app.register_blueprint(al_bp)
+# chart analyses (analysis_api.py, analysis.db)
+app.register_blueprint(an_bp)
+app.register_blueprint(tg_bp)
 
 feed = market.MarketFeed()
 lcw_collector = store.LcwCollector()
 
 
 @app.after_request
-def allow_cors(response):                            # lets chart.html also work when opened as a plain file
+# lets chart.html also work when opened as a plain file
+def allow_cors(response):
     response.headers["Access-Control-Allow-Origin"] = "*"
     response.headers["Access-Control-Allow-Headers"] = "content-type"
     response.headers["Access-Control-Allow-Methods"] = "GET,POST,PATCH,DELETE,OPTIONS"
@@ -74,9 +81,11 @@ for _url, _file in PAGES.items():
 # manual backtest / bar replay (optional: the app runs without these files, the Backtest button then explains what is missing)
 try:
     import backtest_api
-    app.register_blueprint(backtest_api.bt_bp)       # /api/bt/*  (its own /backtest-journal route comes after the PAGES one above)
+    # /api/bt/*  (its own /backtest-journal route comes after the PAGES one above)
+    app.register_blueprint(backtest_api.bt_bp)
 except ImportError as _exc:
-    print(f"[backtest] not loaded ({_exc}) - copy bt_engine.py, bt_data.py, backtest_api.py and bt_assets.json next to main.py")
+    print(
+        f"[backtest] not loaded ({_exc}) - copy bt_engine.py, bt_data.py, backtest_api.py and bt_assets.json next to main.py")
 
 
 # ------------------------------------------------------------ market (TradingView CRYPTOCAP)
@@ -110,22 +119,26 @@ def api_market_status():
     return jsonify(feed.status())
 
 
-@app.route("/api/market/dominance")                  # watchlist "Crypto Dominances"
+# watchlist "Crypto Dominances"
+@app.route("/api/market/dominance")
 def api_market_dominance():
     return jsonify(market.watch_rows(feed))
 
 
-@app.route("/api/market/watch")                      # watchlist groups: dom | mkt (indices, macro) | fx | stk (US stocks)
+# watchlist groups: dom | mkt (indices, macro) | fx | stk (US stocks)
+@app.route("/api/market/watch")
 def api_market_watch():
     return jsonify(market.watch_rows(feed, request.args.get("group", "dom")))
 
 
-@app.route("/api/market/groups")                     # names of every group (chart symbol search)
+# names of every group (chart symbol search)
+@app.route("/api/market/groups")
 def api_market_groups():
     return jsonify(market.groups_info())
 
 
-@app.route("/api/market/index")                      # chart of TOTAL / TOTAL2 / BTC.D ... (real OHLC)
+# chart of TOTAL / TOTAL2 / BTC.D ... (real OHLC)
+@app.route("/api/market/index")
 def api_market_index():
     name = request.args.get("name", "TOTAL")
     tf = request.args.get("tf", 15, type=int)
@@ -141,7 +154,8 @@ def api_lcw_coins():
     points = max(10, min(request.args.get("points", 60, type=int), 500))
     conn = store.get_conn()
     try:
-        now_ts = conn.execute("SELECT MAX(ts) FROM lcw_snapshots").fetchone()[0]
+        now_ts = conn.execute(
+            "SELECT MAX(ts) FROM lcw_snapshots").fetchone()[0]
         if now_ts is None:
             return jsonify({"now_ts": None, "coins": []})
         cur = conn.execute(
@@ -164,6 +178,23 @@ def api_lcw_coins():
     return jsonify({"now_ts": now_ts, "coins": sorted(coins.values(), key=lambda c: -(c["cap"] or 0))})
 
 
+# ------------------------------------------------------------ alarm sounds (chart > Options > Alarms)
+
+@app.route("/api/alarm_sounds")                      # the *.mp3 files found in the alarm_sounds folder (next to main.py)
+def api_alarm_sounds():
+    names = []
+    if SOUNDS.is_dir():
+        names = sorted((p.name for p in SOUNDS.iterdir() if p.is_file() and p.suffix.lower() == ".mp3"), key=str.lower)
+    return jsonify({"folder": str(SOUNDS), "sounds": names})
+
+
+@app.route("/alarm_sounds/<path:name>")
+def alarm_sound_file(name):
+    if not name.lower().endswith(".mp3"):
+        abort(404)
+    return send_from_directory(SOUNDS, name, mimetype="audio/mpeg")
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("CRYPTO PROJECT  -  single server")
@@ -174,10 +205,14 @@ if __name__ == "__main__":
     print(f"Candle shape: http://{HOST}:{PORT}/candle-shape")
     print(f"Strategies:   http://{HOST}:{PORT}/strategies")
     print(f"Analyses:     http://{HOST}:{PORT}/analyses")
-    print(f"Backtest:     http://{HOST}:{PORT}/backtest-journal   (start a replay with the Backtest button on the chart)")
+    print(
+        f"Backtest:     http://{HOST}:{PORT}/backtest-journal   (start a replay with the Backtest button on the chart)")
     print("=" * 60)
+    SOUNDS.mkdir(exist_ok=True)                      # put your *.mp3 alarm files here
     lcw_collector.start()
     feed.start()
-    aasc_alerts.init()                               # AASC watches 15m only (one-time migration of the stored parameters)
+    # AASC watches 15m only (one-time migration of the stored parameters)
+    aasc_alerts.init()
     strategy_bot.start()
-    app.run(host=HOST, port=PORT, debug=False, use_reloader=False, threaded=True)
+    app.run(host=HOST, port=PORT, debug=False,
+            use_reloader=False, threaded=True)
